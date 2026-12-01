@@ -1,0 +1,32 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function isApproved() { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && me().status == 'approved'; }
+    function isAdmin() { return isApproved() && me().role == 'admin'; }
+
+    // Perfiles: cada persona puede crear SOLO su propio perfil como "pending"
+    match /users/{uid} {
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name','email','role','status'])
+        && request.resource.data.role == 'user'
+        && request.resource.data.status == 'pending';
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow update, delete: if isAdmin();
+    }
+
+    // Órdenes de trabajo: solo usuarios aprobados
+    match /ots/{otId} {
+      allow read, create, update: if isApproved();
+      allow delete: if isAdmin();
+    }
+
+    // Configuración (pesos): leen aprobados, escribe solo admin
+    match /config/{docId} {
+      allow read: if isApproved();
+      allow write: if isAdmin();
+    }
+  }
+}
