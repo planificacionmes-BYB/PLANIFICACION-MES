@@ -9,34 +9,18 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       background-color: #f1f5f9;
       color: #0f172a;
       margin: 0;
     }
+    .custom-scroll::-webkit-scrollbar { height: 9px; width: 9px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #e2e8f0; border-radius: 9999px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #64748b; }
 
-    /* Barras de desplazamiento personalizadas */
-    .custom-scroll::-webkit-scrollbar {
-      height: 9px;
-      width: 9px;
-    }
-    .custom-scroll::-webkit-scrollbar-track {
-      background: #e2e8f0;
-      border-radius: 9999px;
-    }
-    .custom-scroll::-webkit-scrollbar-thumb {
-      background: #94a3b8;
-      border-radius: 9999px;
-    }
-    .custom-scroll::-webkit-scrollbar-thumb:hover {
-      background: #64748b;
-    }
-
-    /* Casillas de verificación */
     .check-item {
       display: flex;
       align-items: flex-start;
@@ -51,19 +35,32 @@
       cursor: pointer;
       overflow-wrap: anywhere;
     }
-    .check-item input { width: 17px; height: 17px; margin: 0; flex-shrink: 0; accent-color: #15803d; cursor: pointer; }
-    .check-item.is-done { background: #dcfce7; border-color: #86efac; color: #14532d; }
+    .check-item input {
+      width: 16px;
+      height: 16px;
+      margin-top: 1px;
+      flex-shrink: 0;
+      accent-color: #15803d;
+      cursor: pointer;
+    }
+    .check-item.is-done {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #14532d;
+    }
+    .check-author {
+      display: block;
+      font-size: 9.5px;
+      font-weight: 600;
+      color: #166534;
+      margin-top: 2px;
+      line-height: 1.2;
+    }
 
     @media print {
-      .no-print {
-        display: none !important;
-      }
-      body {
-        background: #ffffff !important;
-      }
-      .table-wrapper {
-        overflow: visible !important;
-      }
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+      .table-wrapper { overflow: visible !important; }
     }
   </style>
 </head>
@@ -85,7 +82,7 @@
               Mantenimiento e Ingeniería de Máquinas Rotativas
             </span>
           </div>
-          <p class="text-xs text-slate-500 hidden sm:block">Marca cada trabajo realizado y el avance se calcula solo</p>
+          <p class="text-xs text-slate-500 hidden sm:block">Cada usuario marca sus avances y queda registrado su nombre</p>
         </div>
       </div>
 
@@ -102,7 +99,13 @@
           </svg>
           <span>PNG del mes</span>
         </button>
-        <button type="button" id="btnDownloadPngAll" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-emerald-950 bg-white hover:bg-emerald-50 border border-emerald-300 rounded-xl transition cursor-pointer" title="Descargar todas las OT de todos los meses en una sola imagen">
+
+        <button
+          type="button"
+          id="btnDownloadPngAll"
+          class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-emerald-950 bg-white hover:bg-emerald-50 border border-emerald-300 rounded-xl transition cursor-pointer"
+          title="Descargar todas las OT de todos los meses en una sola imagen"
+        >
           <span>PNG de todo</span>
         </button>
 
@@ -130,8 +133,11 @@
           <span class="hidden lg:inline">Restaurar</span>
         </button>
 
-        <span id="userChip" style="display:none" class="items-center px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200"></span>
-        <button type="button" id="btnLogout" style="display:none" class="items-center px-3 py-2 text-xs font-medium text-slate-600 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl cursor-pointer">Salir</button>
+        <span id="userChip" style="display:none" class="items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-900 border border-blue-200"></span>
+        <button type="button" id="btnLogout" style="display:none" class="items-center px-3 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 rounded-xl cursor-pointer">
+          Cerrar sesión
+        </button>
+
         <button
           type="button"
           id="btnNewOt"
@@ -151,15 +157,13 @@
 
     <!-- Pestañas por mes y buscador -->
     <section class="no-print flex flex-wrap items-center justify-between gap-3">
-      <div id="monthTabs" class="flex flex-wrap items-center gap-2">
-        <!-- Generado dinámicamente por JS -->
-      </div>
+      <div id="monthTabs" class="flex flex-wrap items-center gap-2"></div>
 
       <div class="relative w-full sm:w-80">
         <input
           type="text"
           id="searchInput"
-          placeholder="Buscar T / OT, empresa, rodamiento, equipo..."
+          placeholder="Buscar T / OT, empresa, usuario, rodamiento..."
           class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent shadow-2xs"
         />
         <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -171,7 +175,6 @@
     <!-- Contenedor exportable a PNG del mes seleccionado -->
     <div id="monthlyExportContainer" class="space-y-4 bg-slate-50/80 border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs">
 
-      <!-- Encabezado del mes activo -->
       <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200">
         <div class="flex items-center gap-2.5">
           <span class="inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-blue-900 text-white">
@@ -186,7 +189,7 @@
         </span>
       </div>
 
-      <!-- 4 tarjetas superiores de KPI en porcentaje y conteo -->
+      <!-- 4 tarjetas superiores de KPI -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div class="bg-[#dbeafe] border border-blue-200 rounded-xl p-4 text-center flex flex-col items-center justify-center">
           <div class="flex items-baseline gap-2">
@@ -245,12 +248,11 @@
         </div>
       </div>
 
-      <!-- Tabla principal de órdenes de trabajo -->
+      <!-- Tabla principal -->
       <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
         <div class="table-wrapper custom-scroll overflow-x-auto">
-          <table class="w-full text-left border-collapse min-w-[1840px]">
+          <table class="w-full text-left border-collapse min-w-[1880px]">
             <thead>
-              <!-- Cabecera de áreas -->
               <tr class="border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider">
                 <th colspan="6" class="py-2 px-3 bg-slate-100 text-slate-700 border-r border-slate-200">
                   Identificación, Detalles Generales y Avance Total
@@ -272,43 +274,35 @@
                 </th>
               </tr>
 
-              <!-- Cabecera de columnas -->
               <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
-                <th class="py-2.5 px-3 w-24">T / OT</th>
+                <th class="py-2.5 px-3 w-28">T / OT</th>
                 <th class="py-2.5 px-3 w-36">Empresa</th>
                 <th class="py-2.5 px-3 w-24">Fecha</th>
-                <th class="py-2.5 px-3 w-36">Tipo de Trabajo</th>
+                <th class="py-2.5 px-3 w-40">Tipo de Trabajo</th>
                 <th class="py-2.5 px-3 w-56">Detalles Generales</th>
                 <th class="py-2.5 px-3 w-28 border-r border-slate-200 text-center">Avance Total</th>
 
-                <!-- Área Mecánica -->
-                <th class="py-2.5 px-2.5 w-44 bg-amber-50/50 text-center">Encamisado</th>
-                <th class="py-2.5 px-2.5 w-44 bg-amber-50/50 text-center">Metalizado</th>
-                <th class="py-2.5 px-2.5 w-44 bg-amber-50/50 border-r border-slate-200 text-center">Fabricación</th>
+                <th class="py-2.5 px-2.5 w-48 bg-amber-50/50 text-center">Encamisado</th>
+                <th class="py-2.5 px-2.5 w-48 bg-amber-50/50 text-center">Metalizado</th>
+                <th class="py-2.5 px-2.5 w-48 bg-amber-50/50 border-r border-slate-200 text-center">Fabricación</th>
 
-                <!-- Balanceo -->
-                <th class="py-2.5 px-2.5 w-36 bg-purple-50/50 border-r border-slate-200 text-center">Balanceo</th>
+                <th class="py-2.5 px-2.5 w-40 bg-purple-50/50 border-r border-slate-200 text-center">Balanceo</th>
 
-                <!-- Área de Armado -->
-                <th class="py-2.5 px-2.5 w-60 bg-sky-50/50 text-center">Rodamientos (Carga / Libre)</th>
-                <th class="py-2.5 px-2.5 w-32 bg-sky-50/50 border-r border-slate-200 text-center">Armado</th>
+                <th class="py-2.5 px-2.5 w-64 bg-sky-50/50 text-center">Rodamientos (Carga / Libre)</th>
+                <th class="py-2.5 px-2.5 w-36 bg-sky-50/50 border-r border-slate-200 text-center">Armado</th>
 
-                <!-- Control de Calidad -->
-                <th class="py-2.5 px-2.5 w-32 bg-emerald-50/50 text-center">Prueba Dinámica</th>
-                <th class="py-2.5 px-2.5 w-32 bg-emerald-50/50 text-center">Listo</th>
-                <th class="py-2.5 px-2.5 w-32 bg-emerald-50/50 border-r border-slate-200 text-center">Informe Técnico</th>
+                <th class="py-2.5 px-2.5 w-36 bg-emerald-50/50 text-center">Prueba Dinámica</th>
+                <th class="py-2.5 px-2.5 w-36 bg-emerald-50/50 text-center">Listo</th>
+                <th class="py-2.5 px-2.5 w-36 bg-emerald-50/50 border-r border-slate-200 text-center">Informe Técnico</th>
 
                 <th class="py-2.5 px-3 w-24 text-center">Estado</th>
               </tr>
             </thead>
 
-            <tbody id="otTableBody" class="divide-y divide-slate-200 text-xs">
-              <!-- Filas generadas por JS -->
-            </tbody>
+            <tbody id="otTableBody" class="divide-y divide-slate-200 text-xs"></tbody>
           </table>
         </div>
 
-        <!-- Estado vacío -->
         <div id="emptyState" class="hidden py-12 px-4 text-center">
           <p class="text-sm font-semibold text-slate-500">No hay órdenes de trabajo registradas para este mes o búsqueda.</p>
           <button
@@ -323,7 +317,7 @@
     </div>
   </main>
 
-  <!-- Notificación tipo toast -->
+  <!-- Toast -->
   <div id="toastBox" class="no-print fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
     <div class="bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2.5">
       <span id="toastDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
@@ -331,22 +325,40 @@
     </div>
   </div>
 
-
-  <!-- Ingreso de usuarios -->
-  <div id="authBox" style="display:none" class="fixed inset-0 z-50 bg-slate-900 items-center justify-center p-4">
-    <form id="authForm" class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 space-y-3 text-sm">
-      <h2 class="text-lg font-extrabold text-slate-900">Control Mensual</h2>
-      <p id="authSub" class="text-xs text-slate-500">Ingresa con tu correo para ver y actualizar las OT.</p>
-      <input id="authName" type="text" placeholder="Tu nombre" style="display:none" class="w-full px-3 py-2 border border-slate-300 rounded-xl" />
-      <input id="authEmail" type="email" required placeholder="Correo" class="w-full px-3 py-2 border border-slate-300 rounded-xl" />
-      <input id="authPass" type="password" required minlength="6" placeholder="Clave (mínimo 6 caracteres)" class="w-full px-3 py-2 border border-slate-300 rounded-xl" />
+  <!-- Pantalla de acceso de usuarios Firebase -->
+  <div id="authBox" style="display:none" class="fixed inset-0 z-50 bg-slate-900/95 backdrop-blur-xs items-center justify-center p-4">
+    <form id="authForm" class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 space-y-3.5 text-sm border border-slate-200">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-blue-900 text-white flex items-center justify-center font-extrabold">OT</div>
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900 leading-tight">Control Mensual</h2>
+          <p class="text-[11px] text-slate-500">Acceso compartido de taller</p>
+        </div>
+      </div>
+      <p id="authSub" class="text-xs text-slate-600">Ingresa con tu cuenta para ver las órdenes y registrar tus avances con tu nombre.</p>
+      <div id="authNameWrap" style="display:none">
+        <label class="block text-xs font-bold text-slate-700 mb-1">Nombre y Apellido *</label>
+        <input id="authName" type="text" placeholder="Ej. Carlos Muñoz" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-600 focus:outline-none" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Correo electrónico *</label>
+        <input id="authEmail" type="email" required placeholder="usuario@empresa.cl" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-600 focus:outline-none" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Contraseña *</label>
+        <input id="authPass" type="password" required minlength="6" placeholder="Mínimo 6 caracteres" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-600 focus:outline-none" />
+      </div>
       <p id="authError" class="text-xs font-semibold text-rose-700"></p>
-      <button type="submit" id="authSubmit" class="w-full py-2 font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-xl cursor-pointer">Ingresar</button>
-      <button type="button" id="authToggle" class="w-full text-xs font-semibold text-blue-800 cursor-pointer">¿No tienes cuenta? Crear cuenta</button>
+      <button type="submit" id="authSubmit" class="w-full py-2.5 font-bold text-white bg-blue-700 hover:bg-blue-800 rounded-xl cursor-pointer transition">
+        Ingresar
+      </button>
+      <button type="button" id="authToggle" class="w-full py-1 text-xs font-semibold text-blue-800 hover:underline cursor-pointer">
+        ¿No tienes cuenta? Crear usuario nuevo
+      </button>
     </form>
   </div>
 
-  <!-- Detalle de OT y observaciones -->
+  <!-- MODAL: Detalle de OT, historial de responsables y observaciones -->
   <div id="detailModal" class="fixed inset-0 z-40 hidden bg-slate-900/55 flex items-center justify-center p-3 sm:p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden">
       <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
@@ -357,15 +369,17 @@
           <button type="button" id="detailClose" class="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg cursor-pointer">Cerrar</button>
         </div>
       </div>
-      <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto custom-scroll text-xs">
+      <div class="p-5 space-y-4 max-h-[82vh] overflow-y-auto custom-scroll text-xs">
         <div id="detailInfo"></div>
         <div>
-          <h4 class="font-extrabold text-slate-800 mb-2">Observaciones (<span id="obsCount">0</span>)</h4>
+          <h4 class="font-extrabold text-slate-800 mb-2">Bitácora de Observaciones (<span id="obsCount">0</span>)</h4>
           <div id="obsList" class="space-y-2 mb-3"></div>
           <div class="space-y-2 bg-slate-50 border border-slate-200 rounded-xl p-3">
-            <select id="obsArea" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white"></select>
+            <select id="obsArea" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white font-semibold text-slate-700"></select>
             <textarea id="obsText" rows="3" placeholder="Escribe lo que hiciste o encontraste en este trabajo..." class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg"></textarea>
-            <button type="button" id="btnAddObs" class="px-4 py-1.5 font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer">Agregar observación</button>
+            <button type="button" id="btnAddObs" class="px-4 py-1.5 font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer">
+              Agregar observación con mi usuario
+            </button>
           </div>
         </div>
       </div>
@@ -390,7 +404,6 @@
       <form id="otForm" class="p-5 space-y-4 max-h-[85vh] overflow-y-auto custom-scroll text-xs">
         <input type="hidden" id="editOtId" />
 
-        <!-- Identificación principal -->
         <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
           <div>
             <label class="block font-bold text-slate-700 mb-1">T / OT *</label>
@@ -422,7 +435,6 @@
           </div>
         </div>
 
-        <!-- Detalles generales: Potencia, RPM y Voltaje -->
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
           <div class="flex items-center justify-between">
             <span class="font-extrabold text-slate-800 uppercase tracking-wide">Detalles Generales</span>
@@ -452,7 +464,6 @@
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <!-- Encamisado -->
             <div class="bg-white p-3 rounded-xl border border-amber-200 space-y-2">
               <label class="block font-bold text-amber-950">Encamisado</label>
               <select id="inputEncOption" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white text-xs font-medium focus:ring-2 focus:ring-amber-500 focus:outline-none">
@@ -468,7 +479,6 @@
               </div>
             </div>
 
-            <!-- Metalizado -->
             <div class="bg-white p-3 rounded-xl border border-amber-200 space-y-2">
               <label class="block font-bold text-amber-950">Metalizado</label>
               <select id="inputMetOption" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white text-xs font-medium focus:ring-2 focus:ring-amber-500 focus:outline-none">
@@ -484,7 +494,6 @@
               </div>
             </div>
 
-            <!-- Fabricación (texto libre) -->
             <div class="bg-white p-3 rounded-xl border border-amber-200 space-y-2">
               <div class="flex items-center justify-between">
                 <label class="font-bold text-amber-950">Fabricación</label>
@@ -502,7 +511,7 @@
           </div>
         </div>
 
-        <!-- 2. Área de Armado: Listas dinámicas independientes de rodamientos -->
+        <!-- 2. Área de Armado -->
         <div class="bg-sky-50/75 border border-sky-200 rounded-xl p-3.5 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="font-extrabold text-sky-950 uppercase tracking-wide">2. Área de Armado · Rodamientos por Lado</span>
@@ -510,16 +519,13 @@
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <!-- Rodamiento lado carga -->
             <div class="bg-white p-3 rounded-xl border border-sky-200 flex flex-col justify-between space-y-2.5">
               <div>
                 <div class="flex items-center justify-between mb-2">
                   <span class="font-bold text-sky-950">Rodamiento lado carga</span>
                   <span id="modalCargaBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-900">0 ítems</span>
                 </div>
-                <div id="modalCargaListContainer" class="space-y-2">
-                  <!-- Inputs dinámicos lado carga -->
-                </div>
+                <div id="modalCargaListContainer" class="space-y-2"></div>
               </div>
               <button
                 type="button"
@@ -530,16 +536,13 @@
               </button>
             </div>
 
-            <!-- Rodamiento lado libre -->
             <div class="bg-white p-3 rounded-xl border border-sky-200 flex flex-col justify-between space-y-2.5">
               <div>
                 <div class="flex items-center justify-between mb-2">
                   <span class="font-bold text-sky-950">Rodamiento lado libre</span>
                   <span id="modalLibreBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-900">0 ítems</span>
                 </div>
-                <div id="modalLibreListContainer" class="space-y-2">
-                  <!-- Inputs dinámicos lado libre -->
-                </div>
+                <div id="modalLibreListContainer" class="space-y-2"></div>
               </div>
               <button
                 type="button"
@@ -552,7 +555,7 @@
           </div>
         </div>
 
-        <!-- 3. Balanceo y 4. Control de Calidad (Siempre obligatorios) -->
+        <!-- 3. Balanceo y 4. Control de Calidad -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="bg-purple-50/75 border border-purple-200 rounded-xl p-3.5 space-y-2">
             <div class="flex items-center justify-between">
@@ -714,34 +717,11 @@
     const STORAGE_WEIGHTS_KEY = 'control_mensual_rotativas_pesos_v1';
 
     const DEFAULT_WEIGHTS = {
-      areas: {
-        mecanica: 25,
-        balanceo: 25,
-        armado: 25,
-        calidad: 25
-      },
+      areas: { mecanica: 25, balanceo: 25, armado: 25, calidad: 25 },
       factors: {
-        encamisado: 1,
-        metalado: 1,
-        fabricacion: 1,
-        balanceo: 1,
-        rodamientos: 1,
-        armado: 1,
-        pruebas: 1,
-        listo: 1,
-        informe: 1
-      },
-      // Nuevo: tracking de quién confirmó cada valor por defecto
-      confirmedBy: {
-        encamisado: null,
-        metalado: null,
-        fabricacion: null,
-        balanceo: null,
-        rodamientos: null,
-        armado: null,
-        pruebas: null,
-        listo: null,
-        informe: null
+        encamisado: 1, metalado: 1, fabricacion: 1,
+        balanceo: 1, rodamientos: 1, armado: 1,
+        pruebas: 1, listo: 1, informe: 1
       }
     };
 
@@ -752,7 +732,6 @@
       calidad: ['pruebas', 'listo', 'informe']
     };
 
-    // Procesos que siempre aplican sin opción "No aplica"
     const ALWAYS_MANDATORY = ['balanceo', 'pruebas', 'listo', 'informe'];
 
     const BASE_MONTHS = [
@@ -770,140 +749,14 @@
         fecha: '2026-12-04',
         tipo: 'Mantención general',
         detalle: 'Encamisado lado carga y recambio de rodamientos',
-        specs: {
-          potencia: '160 HP',
-          rpm: '1485 RPM',
-          voltaje: '400 V'
-        },
+        specs: { potencia: '160 HP', rpm: '1485 RPM', voltaje: '400 V' },
         processes: {
-          encamisado: { active: true, option: 'Lado carga', desc: 'Alojamiento escudo lado carga', value: 100, confirmedBy: null },
-          metalado: { active: false, option: 'No aplica', desc: '', value: 0, confirmedBy: null },
-          fabricacion: { active: false, desc: '', value: 0, confirmedBy: null },
-          balanceo: { active: true, note: '2 planos ISO G2.5', value: 100, confirmedBy: null },
-          rodamientos: {
-            active: true,
-            carga: ['6319 C3', 'NU 219 ECM'],
-            libre: ['6316 C3'],
-            value: 100,
-            confirmedBy: null
-          },
-          armado: { active: true, value: 80, confirmedBy: null },
-          pruebas: { active: true, value: 50, confirmedBy: null },
-          listo: { active: true, value: 0, confirmedBy: null },
-          informe: { active: true, value: 0, confirmedBy: null }
-        }
-      },
-      {
-        id: 'ot-dic-2',
-        code: 'OT-2612-02',
-        empresa: 'Planta Pacífico',
-        fecha: '2026-12-11',
-        tipo: 'Fabricación',
-        detalle: 'Fabricación de eje nuevo y contratapa de bomba',
-        specs: {
-          potencia: '120 kW',
-          rpm: '2950 RPM',
-          voltaje: '380 V'
-        },
-        processes: {
-          encamisado: { active: false, option: 'No aplica', desc: '', value: 0 },
+          encamisado: { active: true, option: 'Lado carga', desc: 'Alojamiento escudo lado carga', value: 100 },
           metalado: { active: false, option: 'No aplica', desc: '', value: 0 },
-          fabricacion: { active: true, desc: 'Eje SAE 4140 y contratapa', value: 100 },
-          balanceo: { active: true, note: '2 planos', value: 100 },
-          rodamientos: {
-            active: true,
-            carga: ['7314 BECBM', '7314 BECBM'],
-            libre: ['6312 C3'],
-            value: 100
-          },
-          armado: { active: true, value: 100 },
-          pruebas: { active: true, value: 100 },
-          listo: { active: true, value: 100 },
-          informe: { active: true, value: 100 }
-        }
-      },
-      {
-        id: 'ot-dic-3',
-        code: 'OT-2612-03',
-        empresa: 'Agroindustrial Sur',
-        fecha: '2026-12-19',
-        tipo: 'Mantención general',
-        detalle: 'Metalizado muñón lado libre y fabricación de copa',
-        specs: {
-          potencia: '90 HP',
-          rpm: '1770 RPM',
-          voltaje: '440 V'
-        },
-        processes: {
-          encamisado: { active: false, option: 'No aplica', desc: '', value: 0 },
-          metalado: { active: true, option: 'Lado libre', desc: 'Muñón de eje lado libre', value: 75 },
-          fabricacion: { active: true, desc: 'Copa retenedora en acero', value: 40 },
-          balanceo: { active: true, note: '1 plano', value: 50 },
-          rodamientos: {
-            active: true,
-            carga: ['22218 E'],
-            libre: ['6315 C3', '6315 C3'],
-            value: 30
-          },
-          armado: { active: true, value: 0 },
-          pruebas: { active: true, value: 0 },
-          listo: { active: true, value: 0 },
-          informe: { active: true, value: 0 }
-        }
-      },
-      {
-        id: 'ot-ene-1',
-        code: 'OT-2701-01',
-        empresa: 'Minera Escondida',
-        fecha: '2027-01-08',
-        tipo: 'Bobinado',
-        detalle: 'Bobinado completo estator y revisión de escudos',
-        specs: {
-          potencia: '250 HP',
-          rpm: '1190 RPM',
-          voltaje: '4160 V'
-        },
-        processes: {
-          encamisado: { active: true, option: 'Ambos', desc: 'Escudos lado carga y lado libre', value: 85 },
-          metalado: { active: true, option: 'Lado carga', desc: 'Asiento rodamiento lado carga', value: 60 },
           fabricacion: { active: false, desc: '', value: 0 },
-          balanceo: { active: true, note: '2 planos', value: 50 },
-          rodamientos: {
-            active: true,
-            carga: ['7320 B', '7320 B', 'NU 220 ECM'],
-            libre: ['6318 C3', '6318 C3'],
-            value: 25
-          },
-          armado: { active: true, value: 0 },
-          pruebas: { active: true, value: 0 },
-          listo: { active: true, value: 0 },
-          informe: { active: true, value: 0 }
-        }
-      },
-      {
-        id: 'ot-feb-1',
-        code: 'OT-2702-01',
-        empresa: 'Compañía Minera Zaldívar',
-        fecha: '2027-02-12',
-        tipo: 'Balanceo dinámico',
-        detalle: 'Balanceo dinámico de rotor y revisión de apoyos',
-        specs: {
-          potencia: '200 kW',
-          rpm: '1490 RPM',
-          voltaje: '380 V'
-        },
-        processes: {
-          encamisado: { active: false, option: 'No aplica', desc: '', value: 0 },
-          metalado: { active: false, option: 'No aplica', desc: '', value: 0 },
-          fabricacion: { active: true, desc: 'Chaveta de ajuste y anillo distanciador', value: 100 },
           balanceo: { active: true, note: '2 planos ISO G2.5', value: 100 },
-          rodamientos: {
-            active: true,
-            carga: ['22320 E', '6320 C3'],
-            libre: ['6318 C3'],
-            value: 100
-          },
-          armado: { active: true, value: 90 },
+          rodamientos: { active: true, carga: ['6319 C3', 'NU 219 ECM'], libre: ['6316 C3'], value: 100 },
+          armado: { active: true, value: 80 },
           pruebas: { active: true, value: 50 },
           listo: { active: true, value: 0 },
           informe: { active: true, value: 0 }
@@ -916,11 +769,12 @@
     let activeMonth = '2026-12';
     let searchQuery = '';
 
-    // Arreglos temporales para rodamientos dinámicos en el modal
     let draftCargaBearings = [];
     let draftLibreBearings = [];
     let draftCargaOk = [];
     let draftLibreOk = [];
+    let draftCargaBy = [];
+    let draftLibreBy = [];
 
     /*************************************************************************
      * 2. PERSISTENCIA Y CÁLCULO DE AVANCE PONDERADO
@@ -939,27 +793,22 @@
     }
 
     function persistOts() {
-      try {
-        localStorage.setItem(STORAGE_OTS_KEY, JSON.stringify(ots));
-      } catch (err) {
-        console.error('Error al guardar OTs:', err);
-      }
+      try { localStorage.setItem(STORAGE_OTS_KEY, JSON.stringify(ots)); } catch (e) {}
     }
 
     function persistWeights() {
-      try {
-        localStorage.setItem(STORAGE_WEIGHTS_KEY, JSON.stringify(weights));
-      } catch (err) {
-        console.error('Error al guardar pesos:', err);
-      }
+      try { localStorage.setItem(STORAGE_WEIGHTS_KEY, JSON.stringify(weights)); } catch (e) {}
     }
 
-    /* ---------- Checklist: cada ítem marcado genera el porcentaje ---------- */
     const SIDE_LABELS = { carga: 'Lado carga', libre: 'Lado libre', otros: 'Trabajo' };
-    const PROC_LABELS = { tipo: 'Trabajo realizado', balanceo: 'Balanceo realizado', armado: 'Armado realizado', pruebas: 'Prueba realizada', listo: 'Equipo listo', informe: 'Informe entregado' };
-
-    // Tracking de quién confirmó cada check (nombre de usuario o 'sistema' para datos locales)
-    const CONFIRMED_BY_LABELS = {};
+    const PROC_LABELS = {
+      tipo: 'Trabajo realizado',
+      balanceo: 'Balanceo realizado',
+      armado: 'Armado realizado',
+      pruebas: 'Prueba realizada',
+      listo: 'Equipo listo',
+      informe: 'Informe entregado'
+    };
 
     function sidesOf(option) {
       if (option === 'Ambos') return ['carga', 'libre'];
@@ -972,43 +821,78 @@
       return String(desc || '').split('\n').map(t => t.trim()).filter(Boolean);
     }
 
-    // Lista de ítems chequeables de un proceso
+    function formatShortStamp(ts) {
+      if (!ts) return '';
+      const d = new Date(ts);
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mi = String(d.getMinutes()).padStart(2, '0');
+      return `${dd}/${mm} ${hh}:${mi}`;
+    }
+
     function getItems(ot, key) {
       const p = ot.processes[key];
       if (!p) return [];
       if (key === 'encamisado' || key === 'metalado') {
-        return sidesOf(p.option).map(sd => ({ ref: sd, label: SIDE_LABELS[sd], done: Boolean(p.checks?.[sd]) }));
+        return sidesOf(p.option).map(sd => ({
+          ref: sd,
+          label: SIDE_LABELS[sd],
+          done: Boolean(p.checks?.[sd]),
+          by: p.checksBy?.[sd] || ''
+        }));
       }
       if (key === 'fabricacion') {
         const pieces = piecesOf(p.desc);
-        return (pieces.length ? pieces : ['Fabricación']).map((t, i) => ({ ref: String(i), label: t, done: Boolean(p.checks?.[i]) }));
+        return (pieces.length ? pieces : ['Fabricación']).map((t, i) => ({
+          ref: String(i),
+          label: t,
+          done: Boolean(p.checks?.[i]),
+          by: p.checksBy?.[i] || ''
+        }));
       }
       if (key === 'rodamientos') {
         const items = [];
         ['carga', 'libre'].forEach(sd => {
-          (p[sd] || []).forEach((t, i) => items.push({ ref: `${sd}:${i}`, side: sd, label: t, done: Boolean(p[sd + 'Ok']?.[i]) }));
+          (p[sd] || []).forEach((t, i) => items.push({
+            ref: `${sd}:${i}`,
+            side: sd,
+            label: t,
+            done: Boolean(p[sd + 'Ok']?.[i]),
+            by: p[sd + 'By']?.[i] || ''
+          }));
         });
-        return items.length ? items : [{ ref: 'general', label: 'Rodamientos', done: Boolean(p.checks?.general) }];
+        return items.length ? items : [{
+          ref: 'general',
+          label: 'Rodamientos',
+          done: Boolean(p.checks?.general),
+          by: p.checksBy?.general || ''
+        }];
       }
-      return [{ ref: 'ok', label: PROC_LABELS[key] || 'Realizado', done: Boolean(p.checks?.ok) }];
+      return [{
+        ref: 'ok',
+        label: PROC_LABELS[key] || 'Realizado',
+        done: Boolean(p.checks?.ok),
+        by: p.checksBy?.ok || ''
+      }];
     }
 
-    function setItem(ot, key, ref, done, confirmedBy = null) {
+    function setItem(ot, key, ref, done, actorLabel = null) {
       const p = ot.processes[key];
-      const userName = confirmedBy || me(); // Si no se provee, usa el usuario actual
+      const stamp = done ? (actorLabel || `${me()} · ${formatShortStamp(Date.now())}`) : '';
+
       if (key === 'rodamientos' && ref.includes(':')) {
         const [sd, i] = ref.split(':');
+        const idx = Number(i);
         if (!p[sd + 'Ok']) p[sd + 'Ok'] = [];
-        p[sd + 'Ok'][Number(i)] = done;
-        // Track who confirmed this bearing check
-        p[sd + 'OkConfirmedBy'] = p[sd + 'OkConfirmedBy'] || {};
-        p[sd + 'OkConfirmedBy'][i] = userName;
+        if (!p[sd + 'By']) p[sd + 'By'] = [];
+        p[sd + 'Ok'][idx] = done;
+        p[sd + 'By'][idx] = stamp;
       } else {
         if (!p.checks) p.checks = {};
+        if (!p.checksBy) p.checksBy = {};
         p.checks[ref] = done;
-        // Track who confirmed this check
-        p.checksConfirmedBy = p.checksConfirmedBy || {};
-        p.checksConfirmedBy[ref] = userName;
+        p.checksBy[ref] = stamp;
       }
       syncValue(ot, key);
     }
@@ -1019,21 +903,25 @@
       ot.processes[key].value = items.length ? (n / items.length) * 100 : 0;
     }
 
-    // Convierte datos antiguos (barras): solo lo que estaba al 100% queda marcado
     function migrateOts() {
       ots.forEach(ot => {
-        if (!ot.processes.tipo) ot.processes.tipo = { active: true, checks: {}, value: 0 };
+        if (!ot.processes) ot.processes = {};
+        if (!ot.processes.tipo) ot.processes.tipo = { active: true, checks: {}, checksBy: {}, value: 0 };
         Object.keys(DEFAULT_WEIGHTS.factors).forEach(key => {
           if (!ot.processes[key]) {
-            ot.processes[key] = { active: ALWAYS_MANDATORY.includes(key) || key === 'armado' || key === 'rodamientos', value: 0 };
+            ot.processes[key] = {
+              active: ALWAYS_MANDATORY.includes(key) || key === 'armado' || key === 'rodamientos',
+              value: 0
+            };
           }
           const p = ot.processes[key];
           const isNew = p.checks || p.cargaOk || p.libreOk;
           if (!isNew) {
             const full = Number(p.value) >= 100;
             p.checks = {};
-            if (key === 'rodamientos') { p.cargaOk = []; p.libreOk = []; }
-            if (full) getItems(ot, key).forEach(it => setItem(ot, key, it.ref, true));
+            p.checksBy = {};
+            if (key === 'rodamientos') { p.cargaOk = []; p.libreOk = []; p.cargaBy = []; p.libreBy = []; }
+            if (full) getItems(ot, key).forEach(it => setItem(ot, key, it.ref, true, 'Registro inicial'));
           }
           syncValue(ot, key);
         });
@@ -1049,7 +937,6 @@
           if (ALWAYS_MANDATORY.includes(pk)) return true;
           return Boolean(ot.processes[pk] && ot.processes[pk].active);
         });
-
         if (activeProcs.length === 0) continue;
 
         let factorSum = 0;
@@ -1069,9 +956,7 @@
         weightedAreaSum += areaPct * areaWeight;
       }
 
-      let total = activeAreaWeightTotal > 0
-        ? Math.round(weightedAreaSum / activeAreaWeightTotal)
-        : 0;
+      let total = activeAreaWeightTotal > 0 ? Math.round(weightedAreaSum / activeAreaWeightTotal) : 0;
 
       let itemsTotal = 0;
       let itemsDone = 0;
@@ -1082,7 +967,6 @@
         itemsDone += items.filter(it => it.done).length;
       });
 
-      // Una OT solo llega a 100% cuando no queda nada pendiente
       if (itemsDone < itemsTotal) total = Math.min(total, 99);
       else if (itemsTotal > 0) total = 100;
 
@@ -1102,7 +986,7 @@
       clearTimeout(window._toastTimer);
       window._toastTimer = setTimeout(() => {
         box.classList.add('translate-y-24', 'opacity-0');
-      }, 2600);
+      }, 2800);
     }
 
     function formatDateDMY(iso) {
@@ -1205,23 +1089,16 @@
         const s = ot.specs || {};
         const carga = Array.isArray(p.rodamientos?.carga) ? p.rodamientos.carga : [];
         const libre = Array.isArray(p.rodamientos?.libre) ? p.rodamientos.libre : [];
+        const authors = ['tipo', ...Object.keys(DEFAULT_WEIGHTS.factors)]
+          .flatMap(pk => getItems(ot, pk).map(it => it.by));
 
         const searchable = [
-          ot.code,
-          ot.empresa,
-          ot.tipo,
-          ot.detalle,
-          s.potencia,
-          s.rpm,
-          s.voltaje,
-          p.encamisado?.option,
-          p.encamisado?.desc,
-          p.metalado?.option,
-          p.metalado?.desc,
-          p.fabricacion?.desc,
-          p.balanceo?.note,
-          ...carga,
-          ...libre
+          ot.code, ot.empresa, ot.tipo, ot.detalle,
+          s.potencia, s.rpm, s.voltaje,
+          p.encamisado?.option, p.encamisado?.desc,
+          p.metalado?.option, p.metalado?.desc,
+          p.fabricacion?.desc, p.balanceo?.note,
+          ...carga, ...libre, ...authors
         ].join(' ').toLowerCase();
 
         return searchable.includes(q);
@@ -1247,13 +1124,10 @@
 
       document.getElementById('kpiMonthPct').textContent = `${monthPct}%`;
       document.getElementById('kpiMonthCount').textContent = `${total} ${total === 1 ? 'OT' : 'OTs'}`;
-
       document.getElementById('kpiDeliveredPct').textContent = `${deliveredPct}%`;
       document.getElementById('kpiDeliveredCount').textContent = `${delivered} de ${total}`;
-
       document.getElementById('kpiInProgressPct').textContent = `${inProgressPct}%`;
       document.getElementById('kpiInProgressCount').textContent = `${inProgress} de ${total}`;
-
       document.getElementById('kpiAvgPct').textContent = `${avgPct}%`;
       document.getElementById('globalBarPctText').textContent = `${avgPct}%`;
       document.getElementById('globalBarFill').style.width = `${avgPct}%`;
@@ -1263,7 +1137,10 @@
       return items.map(it => `
         <label class="check-item ${it.done ? 'is-done' : ''}">
           <input type="checkbox" data-action="check" data-id="${ot.id}" data-proc="${key}" data-ref="${it.ref}" ${it.done ? 'checked' : ''} />
-          <span>${escapeHtml(it.label)}</span>
+          <div class="min-w-0 flex-1">
+            <span class="block leading-tight">${escapeHtml(it.label)}</span>
+            ${it.done && it.by ? `<span class="check-author">✓ ${escapeHtml(it.by)}</span>` : ''}
+          </div>
         </label>`).join('');
     }
 
@@ -1363,7 +1240,12 @@
         ].filter(Boolean).join('');
 
         tr.innerHTML = `
-          <td class="py-2.5 px-3 align-top font-extrabold text-slate-900 whitespace-nowrap">${escapeHtml(ot.code)}${ot.obs?.length ? `<div class="text-[10px] font-semibold text-blue-700 mt-1">💬 ${ot.obs.length} obs.</div>` : ''}<div class="no-print text-[10px] font-medium text-slate-400 mt-0.5">Ver detalle</div></td>
+          <td class="py-2.5 px-3 align-top font-extrabold text-slate-900 whitespace-nowrap">
+            ${escapeHtml(ot.code)}
+            ${ot.createdBy ? `<div class="text-[9.5px] font-medium text-slate-500 mt-0.5">Creada: ${escapeHtml(ot.createdBy)}</div>` : ''}
+            ${ot.obs?.length ? `<div class="text-[10px] font-semibold text-blue-700 mt-1">💬 ${ot.obs.length} obs.</div>` : ''}
+            <div class="no-print text-[10px] font-semibold text-blue-600 hover:underline mt-0.5">Ver detalle y firmas</div>
+          </td>
           <td class="py-2.5 px-3 align-top font-semibold text-slate-800">${escapeHtml(ot.empresa)}</td>
           <td class="py-2.5 px-3 align-top text-slate-600 whitespace-nowrap">${formatDateDMY(ot.fecha)}</td>
           <td class="py-2.5 px-3 align-top">
@@ -1388,24 +1270,19 @@
             </div>
           </td>
 
-          <!-- Área Mecánica -->
           ${renderMechanicCell(ot, 'encamisado')}
           ${renderMechanicCell(ot, 'metalado')}
           ${renderMechanicCell(ot, 'fabricacion')}
 
-          <!-- Balanceo -->
           ${renderMandatoryCell(ot, 'balanceo', ot.processes.balanceo?.note || 'Balanceo')}
 
-          <!-- Área de Armado -->
           ${renderBearingsCell(ot)}
           ${renderMandatoryCell(ot, 'armado')}
 
-          <!-- Control de Calidad -->
           ${renderMandatoryCell(ot, 'pruebas')}
           ${renderMandatoryCell(ot, 'listo')}
           ${renderMandatoryCell(ot, 'informe')}
 
-          <!-- Estado y acciones -->
           <td class="py-2.5 px-3 align-top text-center whitespace-nowrap">
             <div class="flex flex-col items-center gap-1.5">
               ${done
@@ -1455,38 +1332,19 @@
       const encOpt = document.getElementById('inputEncOption').value;
       const boxEnc = document.getElementById('boxEncDesc');
       const inpEnc = document.getElementById('inputEncDesc');
-      if (encOpt === 'No aplica') {
-        boxEnc.classList.add('hidden');
-        inpEnc.required = false;
-      } else {
-        boxEnc.classList.remove('hidden');
-        inpEnc.required = true;
-      }
+      boxEnc.classList.toggle('hidden', encOpt === 'No aplica');
+      inpEnc.required = encOpt !== 'No aplica';
 
       const metOpt = document.getElementById('inputMetOption').value;
       const boxMet = document.getElementById('boxMetDesc');
       const inpMet = document.getElementById('inputMetDesc');
-      if (metOpt === 'No aplica') {
-        boxMet.classList.add('hidden');
-        inpMet.required = false;
-      } else {
-        boxMet.classList.remove('hidden');
-        inpMet.required = true;
-      }
+      boxMet.classList.toggle('hidden', metOpt === 'No aplica');
+      inpMet.required = metOpt !== 'No aplica';
 
       const fabOn = document.getElementById('chkFabActive').checked;
-      const boxFab = document.getElementById('boxFabDesc');
-      const msgFab = document.getElementById('msgFabNA');
-      const inpFab = document.getElementById('inputFabDesc');
-      if (fabOn) {
-        boxFab.classList.remove('hidden');
-        msgFab.classList.add('hidden');
-        inpFab.required = true;
-      } else {
-        boxFab.classList.add('hidden');
-        msgFab.classList.remove('hidden');
-        inpFab.required = false;
-      }
+      document.getElementById('boxFabDesc').classList.toggle('hidden', !fabOn);
+      document.getElementById('msgFabNA').classList.toggle('hidden', fabOn);
+      document.getElementById('inputFabDesc').required = fabOn;
     }
 
     document.getElementById('inputEncOption').addEventListener('change', syncMechanicInputs);
@@ -1521,9 +1379,7 @@
               data-remove-idx="${idx}"
               title="Eliminar rodamiento"
               class="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg font-bold text-sm cursor-pointer shrink-0"
-            >
-              &times;
-            </button>
+            >&times;</button>
           </div>
         `).join('');
       };
@@ -1534,6 +1390,8 @@
 
     document.getElementById('btnAddCargaBearing').addEventListener('click', () => {
       draftCargaBearings.push('');
+      draftCargaOk.push(false);
+      draftCargaBy.push('');
       renderBearingDraftLists();
       const inputs = document.querySelectorAll('#modalCargaListContainer input');
       if (inputs.length) inputs[inputs.length - 1].focus();
@@ -1541,6 +1399,8 @@
 
     document.getElementById('btnAddLibreBearing').addEventListener('click', () => {
       draftLibreBearings.push('');
+      draftLibreOk.push(false);
+      draftLibreBy.push('');
       renderBearingDraftLists();
       const inputs = document.querySelectorAll('#modalLibreListContainer input');
       if (inputs.length) inputs[inputs.length - 1].focus();
@@ -1563,10 +1423,12 @@
       if (side === 'carga' && !isNaN(idx)) {
         draftCargaBearings.splice(idx, 1);
         draftCargaOk.splice(idx, 1);
+        draftCargaBy.splice(idx, 1);
         renderBearingDraftLists();
       } else if (side === 'libre' && !isNaN(idx)) {
         draftLibreBearings.splice(idx, 1);
         draftLibreOk.splice(idx, 1);
+        draftLibreBy.splice(idx, 1);
         renderBearingDraftLists();
       }
     });
@@ -1577,13 +1439,11 @@
         ? `Editar Orden ${existing.code}`
         : 'Nueva Orden de Trabajo (OT)';
 
-      document.getElementById('inputCode').value = existing
-        ? existing.code
-        : `OT-${2700 + ots.length + 1}`;
+      document.getElementById('inputCode').value = existing ? existing.code : `OT-${2700 + ots.length + 1}`;
       document.getElementById('inputEmpresa').value = existing ? existing.empresa : '';
       document.getElementById('inputFecha').value = existing
         ? existing.fecha
-        : (activeMonth !== 'ALL' ? `${activeMonth}-15` : '2026-12-15');
+        : (activeMonth !== 'ALL' ? `${activeMonth}-15` : new Date().toISOString().slice(0, 10));
       document.getElementById('inputTipo').value = existing ? existing.tipo : 'Mantención general';
       document.getElementById('inputDetalle').value = existing ? existing.detalle : '';
 
@@ -1604,8 +1464,11 @@
 
       draftCargaBearings = Array.isArray(p.rodamientos?.carga) ? [...p.rodamientos.carga] : [''];
       draftCargaOk = draftCargaBearings.map((_, i) => Boolean(p.rodamientos?.cargaOk?.[i]));
+      draftCargaBy = draftCargaBearings.map((_, i) => p.rodamientos?.cargaBy?.[i] || '');
+
       draftLibreBearings = Array.isArray(p.rodamientos?.libre) ? [...p.rodamientos.libre] : [''];
       draftLibreOk = draftLibreBearings.map((_, i) => Boolean(p.rodamientos?.libreOk?.[i]));
+      draftLibreBy = draftLibreBearings.map((_, i) => p.rodamientos?.libreBy?.[i] || '');
 
       document.getElementById('inputBalanceoNote').value = p.balanceo?.note || 'Balanceo dinámico 2 planos';
 
@@ -1639,48 +1502,58 @@
       const fabActive = document.getElementById('chkFabActive').checked;
       const fabDesc = document.getElementById('inputFabDesc').value.trim();
 
-      const clean = (arr, ok) => arr.map((t, i) => ({ t: t.trim(), ok: Boolean(ok[i]) })).filter(x => x.t);
-      const carga = clean(draftCargaBearings, draftCargaOk);
-      const libre = clean(draftLibreBearings, draftLibreOk);
-      const cargaClean = carga.map(x => x.t);
-      const libreClean = libre.map(x => x.t);
+      const clean = (arr, ok, by) => arr
+        .map((t, i) => ({ t: t.trim(), ok: Boolean(ok[i]), by: by[i] || '' }))
+        .filter(x => x.t);
+
+      const carga = clean(draftCargaBearings, draftCargaOk, draftCargaBy);
+      const libre = clean(draftLibreBearings, draftLibreOk, draftLibreBy);
       const balanceoNote = document.getElementById('inputBalanceoNote').value.trim() || 'Balanceo dinámico';
 
       const old = editId ? ots.find(item => item.id === editId) : null;
       const prev = old?.processes || {};
-      const keep = key => ({ ...(prev[key]?.checks || {}) });
+      const keepChecks = key => ({ ...(prev[key]?.checks || {}) });
+      const keepBy = key => ({ ...(prev[key]?.checksBy || {}) });
 
-      // Piezas fabricadas: la marca sigue a la pieza por su nombre
       const prevPieces = prev.fabricacion?.active ? getItems(old, 'fabricacion') : [];
       const fabChecks = {};
+      const fabBy = {};
       piecesOf(fabDesc).forEach((t, i) => {
         const j = prevPieces.findIndex(x => x.label === t);
-        if (j >= 0) { fabChecks[i] = prevPieces[j].done; prevPieces.splice(j, 1); }
+        if (j >= 0) {
+          fabChecks[i] = prevPieces[j].done;
+          fabBy[i] = prevPieces[j].by || '';
+          prevPieces.splice(j, 1);
+        }
       });
 
       const mech = (key, opt, desc) => ({
         active: opt !== 'No aplica',
         option: opt,
         desc: opt !== 'No aplica' ? desc : '',
-        checks: opt !== 'No aplica' ? keep(key) : {},
+        checks: opt !== 'No aplica' ? keepChecks(key) : {},
+        checksBy: opt !== 'No aplica' ? keepBy(key) : {},
         value: 0
       });
-      const simple = key => ({ active: true, checks: keep(key), value: 0 });
+      const simple = key => ({ active: true, checks: keepChecks(key), checksBy: keepBy(key), value: 0 });
 
       const data = {
         code, empresa, fecha, tipo, detalle,
+        createdBy: old?.createdBy || me(),
         specs: { potencia, rpm, voltaje },
         processes: {
           encamisado: mech('encamisado', encOpt, encDesc),
           metalado: mech('metalado', metOpt, metDesc),
-          fabricacion: { active: fabActive, desc: fabActive ? fabDesc : '', checks: fabActive ? fabChecks : {}, value: 0 },
+          fabricacion: { active: fabActive, desc: fabActive ? fabDesc : '', checks: fabActive ? fabChecks : {}, checksBy: fabActive ? fabBy : {}, value: 0 },
           balanceo: { ...simple('balanceo'), note: balanceoNote },
           rodamientos: {
             ...simple('rodamientos'),
-            carga: cargaClean,
-            libre: libreClean,
+            carga: carga.map(x => x.t),
+            libre: libre.map(x => x.t),
             cargaOk: carga.map(x => x.ok),
-            libreOk: libre.map(x => x.ok)
+            libreOk: libre.map(x => x.ok),
+            cargaBy: carga.map(x => x.by),
+            libreBy: libre.map(x => x.by)
           },
           armado: simple('armado'),
           pruebas: simple('pruebas'),
@@ -1695,7 +1568,7 @@
         Object.assign(old, data);
         showToast(`${code} actualizada`);
       } else {
-        ots.unshift({ id: 'ot-' + Date.now(), ...data });
+        ots.unshift({ id: 'ot-' + Date.now(), obs: [], ...data });
         if (fecha && fecha.length >= 7) activeMonth = fecha.slice(0, 7);
         showToast(`${code} agregada al mes`);
       }
@@ -1726,7 +1599,6 @@
       document.getElementById('fPruebas').value = weights.factors.pruebas;
       document.getElementById('fListo').value = weights.factors.listo;
       document.getElementById('fInforme').value = weights.factors.informe;
-
       checkAreaSum();
     }
 
@@ -1760,7 +1632,6 @@
       fillWeightsModal();
       weightsModal.classList.remove('hidden');
     });
-
     document.getElementById('btnCloseWeights').addEventListener('click', () => weightsModal.classList.add('hidden'));
     document.getElementById('btnCancelWeights').addEventListener('click', () => weightsModal.classList.add('hidden'));
 
@@ -1775,14 +1646,12 @@
         showToast('La suma de las 4 áreas debe ser 100%', true);
         return;
       }
-
       weights.areas = {
         mecanica: Number(document.getElementById('wAreaMecanica').value) || 0,
         balanceo: Number(document.getElementById('wAreaBalanceo').value) || 0,
         armado: Number(document.getElementById('wAreaArmado').value) || 0,
         calidad: Number(document.getElementById('wAreaCalidad').value) || 0
       };
-
       weights.factors = {
         encamisado: Math.max(0.1, Number(document.getElementById('fEncamisado').value) || 1),
         metalado: Math.max(0.1, Number(document.getElementById('fMetalizado').value) || 1),
@@ -1794,9 +1663,8 @@
         listo: Math.max(0.1, Number(document.getElementById('fListo').value) || 1),
         informe: Math.max(0.1, Number(document.getElementById('fInforme').value) || 1)
       };
-
       persistWeights();
-      if (window.cloud) window.cloud.saveWeights(weights);
+      if (window.cloud) window.cloud.saveWeights(weights).catch(() => showToast('Solo un administrador puede cambiar los pesos en la nube', true));
       weightsModal.classList.add('hidden');
       renderAll();
       showToast('Pesos guardados y aplicados');
@@ -1833,16 +1701,22 @@
             s.voltaje ? `Voltaje: ${s.voltaje}` : ''
           ].filter(Boolean).join(' · ');
 
-          const marks = (key) => getItems(ot, key).map(it => `${it.done ? '☑' : '☐'} ${it.side ? SIDE_LABELS[it.side] + ' ' : ''}${it.label}`).join('   ');
+          const fmtIt = it => `${it.done ? '☑' : '☐'} ${it.side ? SIDE_LABELS[it.side] + ' ' : ''}${it.label}${it.done && it.by ? ` [${it.by}]` : ''}`;
+          const marks = key => getItems(ot, key).map(fmtIt).join('   ');
+
           const mecParts = [];
           if (p.encamisado?.active) mecParts.push(`Encamisado (${p.encamisado.desc || '-'}): ${marks('encamisado')}`);
           if (p.metalado?.active) mecParts.push(`Metalizado (${p.metalado.desc || '-'}): ${marks('metalado')}`);
           if (p.fabricacion?.active) mecParts.push(`Fabricación: ${marks('fabricacion')}`);
           const mecSummary = mecParts.length ? mecParts.join('  |  ') : 'Área Mecánica: No aplica';
 
-          const mark = key => getItems(ot, key)[0].done ? '☑' : '☐';
-          const armSummary = `Rodamientos: ${marks('rodamientos')}   |   ${mark('armado')} Armado`;
-          const balCalSummary = `${mark('balanceo')} Balanceo (${p.balanceo?.note || '-'})   ${mark('pruebas')} Prueba dinámica   ${mark('listo')} Listo   ${mark('informe')} Informe técnico`;
+          const single = (key, label) => {
+            const it = getItems(ot, key)[0];
+            return `${it.done ? '☑' : '☐'} ${label}${it.done && it.by ? ` [${it.by}]` : ''}`;
+          };
+
+          const armSummary = `Rodamientos: ${marks('rodamientos')}   |   ${single('armado', 'Armado')}`;
+          const balCalSummary = `${single('balanceo', `Balanceo (${p.balanceo?.note || '-'})`)}   ${single('pruebas', 'Prueba dinámica')}   ${single('listo', 'Listo')}   ${single('informe', 'Informe técnico')}`;
 
           return {
             code: ot.code,
@@ -1861,8 +1735,6 @@
 
         const width = 1840;
         const headerHeight = 290;
-
-        // Divide los textos largos en líneas para que no se encimen
         const meter = document.createElement('canvas').getContext('2d');
         const wrap = (text, font, max) => {
           meter.font = font;
@@ -1897,6 +1769,7 @@
           ]);
           r.height = Math.max(r.codeCol.length, r.leftCol.length, r.workCol.length) * 20 + 24;
         });
+
         const rowsHeight = rowsData.reduce((sum, r) => sum + r.height, 0) || 70;
         const height = Math.max(520, headerHeight + rowsHeight + 60);
 
@@ -1934,11 +1807,9 @@
           ctx.strokeStyle = k.border;
           ctx.lineWidth = 1.5;
           ctx.strokeRect(x, y, boxW, 84);
-
           ctx.fillStyle = k.fg;
           ctx.font = '800 28px Inter, sans-serif';
           ctx.fillText(k.main, x + 18, y + 40);
-
           ctx.fillStyle = '#334155';
           ctx.font = '600 13px Inter, sans-serif';
           ctx.fillText(`${k.label} (${k.sub})`, x + 18, y + 66);
@@ -2024,10 +1895,11 @@
       if (d.action !== 'check') return;
       const ot = ots.find(item => item.id === d.id);
       if (!ot) return;
-      setItem(ot, d.proc, d.ref, e.target.checked, me());
+      setItem(ot, d.proc, d.ref, e.target.checked);
       persistOts();
       cloudSave(ot);
       renderAll();
+      renderDetail();
       document.querySelector(`input[data-id="${d.id}"][data-proc="${d.proc}"][data-ref="${d.ref}"]`)?.focus({ preventScroll: true });
     });
 
@@ -2036,7 +1908,6 @@
       if (!btn) {
         if (e.target.closest('label,input')) return;
         const row = e.target.closest('tr');
-        // Click en cualquier parte de la fila (OT, empresa, áreas, etc.) muestra detalle
         if (row && row.dataset.id) openDetail(row.dataset.id);
         return;
       }
@@ -2047,16 +1918,18 @@
       if (action === 'edit') {
         openOtModal(ot);
       } else if (action === 'complete') {
-        if (!confirm(`¿Marcar TODO lo de ${ot.code} como realizado?`)) return;
+        if (!confirm(`¿Marcar TODO lo de ${ot.code} como realizado por ${me()}?`)) return;
         Object.keys(ot.processes).forEach(pk => {
           if (ALWAYS_MANDATORY.includes(pk) || ot.processes[pk].active) {
-            getItems(ot, pk).forEach(it => setItem(ot, pk, it.ref, true));
+            getItems(ot, pk).forEach(it => {
+              if (!it.done) setItem(ot, pk, it.ref, true);
+            });
           }
         });
         persistOts();
         cloudSave(ot);
         renderAll();
-        showToast(`${ot.code} marcada al 100%`);
+        showToast(`${ot.code} marcada al 100% por ${me()}`);
       } else if (action === 'delete') {
         deleteOt(ot);
       }
@@ -2068,7 +1941,7 @@
     });
 
     document.getElementById('btnResetDemo').addEventListener('click', () => {
-      if (!confirm('Se borrarán tus OT y volverán los datos de ejemplo. ¿Continuar?')) return;
+      if (!confirm('Se borrarán tus OT locales y volverán los datos de ejemplo. ¿Continuar?')) return;
       ots = JSON.parse(JSON.stringify(INITIAL_OTS));
       migrateOts();
       weights = JSON.parse(JSON.stringify(DEFAULT_WEIGHTS));
@@ -2080,13 +1953,17 @@
     });
 
     /*************************************************************************
-     * 9. USUARIOS, DETALLE Y OBSERVACIONES
+     * 9. USUARIOS, DETALLE Y BITÁCORA DE OBSERVACIONES
      *************************************************************************/
     const me = () => window.cloud?.user?.displayName || window.cloud?.user?.email || 'Usuario local';
     const canDelete = () => !window.cloud || window.cloud.role === 'admin';
+
     function cloudSave(ot) {
-      if (window.cloud && ot) window.cloud.saveOt(ot).catch(() => showToast('No se pudo sincronizar', true));
+      if (window.cloud && ot) {
+        window.cloud.saveOt(ot).catch(() => showToast('No se pudo sincronizar con Firebase', true));
+      }
     }
+
     function deleteOt(ot) {
       if (!canDelete()) return showToast('Solo un administrador puede eliminar OTs', true);
       if (!confirm(`¿Eliminar ${ot.code}?`)) return;
@@ -2100,110 +1977,111 @@
 
     const detailModal = document.getElementById('detailModal');
     let detailId = null;
-    function closeDetail() { detailId = null; detailModal.classList.add('hidden'); }
-    function openDetail(id) { detailId = id; detailModal.classList.remove('hidden'); renderDetail(); }
 
-    function getProcessConfirmationText(ot, procKey) {
-      const p = ot.processes || {};
-      const confirmedBy = p.checksConfirmedBy || {};
-      const items = getItems(ot, procKey);
-      if (items.length === 0) return '';
-      const doneCount = items.filter(it => it.done).length;
-      if (doneCount === 0) return '';
-      
-      let who = '';
-      const confirmKeys = Object.keys(confirmedBy).filter(k => confirmedBy[k]);
-      if (confirmKeys.length > 0) {
-        const lastConfirmer = confirmKeys[confirmKeys.length - 1];
-        who = ` • Confirmado por: ${lastConfirmer}`;
+    function closeDetail() {
+      detailId = null;
+      detailModal.classList.add('hidden');
+    }
+
+    function openDetail(id) {
+      detailId = id;
+      detailModal.classList.remove('hidden');
+      renderDetail();
+    }
+
+    function renderDetail() {
+      if (!detailId) return;
+      const ot = ots.find(o => o.id === detailId);
+      if (!ot) { closeDetail(); return; }
+
+      const { total, itemsDone, itemsTotal } = computeOtProgress(ot);
+      const s = ot.specs || {};
+      const tag = txt => `<span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 font-semibold text-slate-700">${escapeHtml(txt)}</span>`;
+
+      document.getElementById('detailTitle').textContent = `${ot.code} · ${ot.empresa}`;
+      document.getElementById('detailDelete').style.display = canDelete() ? 'inline-block' : 'none';
+
+      const areaSections = [
+        ['tipo', `Tipo de trabajo (${ot.tipo})`],
+        ['encamisado', 'Encamisado'],
+        ['metalado', 'Metalizado'],
+        ['fabricacion', 'Fabricación'],
+        ['balanceo', 'Balanceo'],
+        ['rodamientos', 'Rodamientos'],
+        ['armado', 'Armado'],
+        ['pruebas', 'Prueba Dinámica'],
+        ['listo', 'Listo'],
+        ['informe', 'Informe Técnico']
+      ].map(([key, title]) => {
+        if (!ALWAYS_MANDATORY.includes(key) && !ot.processes[key]?.active) return '';
+        const items = getItems(ot, key);
+        const rows = items.map(it => `
+          <div class="flex items-center justify-between py-1 border-b border-slate-100 last:border-0">
+            <span class="${it.done ? 'text-emerald-800 font-bold' : 'text-slate-500'}">
+              ${it.done ? '☑' : '☐'} ${it.side ? `${SIDE_LABELS[it.side]}: ` : ''}${escapeHtml(it.label)}
+            </span>
+            <span class="text-[11px] font-semibold ${it.done ? 'text-emerald-700' : 'text-slate-400'}">
+              ${it.done ? (it.by || 'Marcado') : 'Pendiente'}
+            </span>
+          </div>
+        `).join('');
+        return `
+          <div class="bg-white border border-slate-200 rounded-xl p-2.5">
+            <div class="font-extrabold text-slate-800 text-[11px] uppercase mb-1">${escapeHtml(title)}</div>
+            ${rows}
+          </div>`;
+      }).filter(Boolean).join('');
+
+      document.getElementById('detailInfo').innerHTML = `
+        <div class="flex flex-wrap gap-1.5">
+          ${tag(ot.tipo)}
+          ${tag(formatDateDMY(ot.fecha))}
+          ${[['Potencia', s.potencia], ['RPM', s.rpm], ['Voltaje', s.voltaje]].filter(x => x[1]).map(x => tag(`${x[0]}: ${x[1]}`)).join('')}
+          ${ot.createdBy ? tag(`Creada por: ${ot.createdBy}`) : ''}
+          <span class="px-2 py-0.5 rounded-md bg-blue-50 border border-blue-200 text-blue-900 font-extrabold">${total}% · ${itemsDone}/${itemsTotal} ítems</span>
+        </div>
+        <p class="mt-2 text-slate-700 font-medium">${escapeHtml(ot.detalle)}</p>
+        <div class="mt-3 space-y-2">
+          <div class="font-extrabold text-slate-800 uppercase text-[11px]">Registro de avance por usuario</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${areaSections}</div>
+        </div>
+      `;
+
+      const sel = document.getElementById('obsArea');
+      const prevArea = sel.value;
+      sel.innerHTML = [
+        'General',
+        'Área Mecánica · Encamisado',
+        'Área Mecánica · Metalizado',
+        'Área Mecánica · Fabricación',
+        'Balanceo',
+        'Área de Armado · Rodamientos',
+        'Área de Armado · Armado',
+        'Control de Calidad'
+      ].map(a => `<option value="${a}">${a}</option>`).join('');
+      if (prevArea) sel.value = prevArea;
+
+      const obs = ot.obs || [];
+      document.getElementById('obsCount').textContent = obs.length;
+      const obsList = document.getElementById('obsList');
+      if (obs.length === 0) {
+        obsList.innerHTML = `<p class="text-[11px] text-slate-400 italic">Sin observaciones registradas todavía.</p>`;
       } else {
-        who = ` • (sistema)`;
+        obsList.innerHTML = [...obs].reverse().map(o => `
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex items-start justify-between gap-2">
+            <div>
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span class="font-bold text-blue-900">${escapeHtml(o.by || 'Usuario')}</span>
+                <span class="px-1.5 py-0.2 rounded bg-slate-200 text-slate-700 font-semibold">${escapeHtml(o.area || 'General')}</span>
+                <span class="text-slate-400">${o.ts ? formatShortStamp(o.ts) : ''}</span>
+              </div>
+              <p class="mt-1 text-slate-800 font-medium whitespace-pre-line">${escapeHtml(o.text)}</p>
+            </div>
+            ${(canDelete() || o.by === me()) ? `<button type="button" data-del-obs="${o.id}" class="text-slate-400 hover:text-rose-700 font-bold px-1.5 cursor-pointer" title="Eliminar">&times;</button>` : ''}
+          </div>
+        `).join('');
       }
-      return `${doneCount}/${items.length}${who}`;
     }
-
-    function getRodamientosConfirmationText(p) {
-      const cargaConf = p.cargaOkConfirmedBy || {};
-      const libreConf = p.libreOkConfirmedBy || {};
-      let text = '';
-      if (p.cargaOk && p.cargaOk.length > 0) {
-        const doneC = p.cargaOk.filter(x => x).length;
-        const last = Object.keys(cargaConf).pop() || 'sistema';
-        text += `Carga: ${doneC}/${p.cargaOk.length} ${last !== 'sistema' ? `(${last})` : ''}; `;
-      }
-      if (p.libreOk && p.libreOk.length > 0) {
-        const doneL = p.libreOk.filter(x => x).length;
-        const last = Object.keys(libreConf).pop() || 'sistema';
-        text += `Libre: ${doneL}/${p.libreOk.length} ${last !== 'sistema' ? `(${last})` : ''}`;
-      }
-      return text || '';
-    }
-
-    function renderConfirmationSummary(ot) {
-      const p = ot.processes || {};
-      const areas = ['encamisado', 'metalado', 'fabricacion', 'balanceo', 'armado', 'pruebas', 'listo', 'informe'];
-      const lines = areas.map(key => {
-        const confirmed = getProcessConfirmationText(ot, key);
-        if (!confirmed) return '';
-        const labelMap = {
-          encamisado: 'Encamisado',
-          metalado: 'Metalizado',
-          fabricacion: 'Fabricación',
-          balanceo: 'Balanceo',
-          armado: 'Armado',
-          pruebas: 'Pruebas',
-          listo: 'Listo',
-          informe: 'Informe'
-        };
-        return `${labelMap[key]}: ${confirmed}`;
-      });
-      return lines.filter(l => l).join('<br>');
-    }
-
-    function renderRodamientosDetail(ot) {
-      const p = ot.processes?.rodamientos || {};
-      if (!p.active && !p.carga && !p.libre) return '';
-      const cargaConf = p.cargaOkConfirmedBy || {};
-      const libreConf = p.libreOkConfirmedBy || {};
-      const cargaItems = p.carga || [];
-      const libreItems = p.libre || [];
-      
-      let html = `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 mb-3"><h5 class="font-bold text-slate-800 text-[11px] uppercase mb-2">Rodamientos · Quién confirmó</h5>`;
-      
-      if (cargaItems.length > 0) {
-        html += `<p class="text-[10px] text-slate-700 mb-1">Lado carga (${cargaItems.length} rodamientos):</p>`;
-        cargaItems.forEach((item, i) => {
-          const confirmed = cargaConf[i] || 'sistema';
-          const status = p.cargaOk[i] ? '✓' : '';
-          html += `<span class="text-[10px]">${item} ${status} ${confirmed !== 'sistema' ? `por ${confirmed}` : ''}</span><br>`;
-        });
-      }
-      
-      if (libreItems.length > 0) {
-        html += `<p class="text-[10px] text-slate-700 mt-3">Lado libre (${libreItems.length} rodamientos):</p>`;
-        libreItems.forEach((item, i) => {
-          const confirmed = libreConf[i] || 'sistema';
-          const status = p.libreOk[i] ? '✓' : '';
-          html += `<span class="text-[10px]">${item} ${status} ${confirmed !== 'sistema' ? `por ${confirmed}` : ''}</span><br>`;
-        });
-      }
-      
-      html += `</div>`;
-      return html;
-    }
-
-    document.getElementById('detailTitle').textContent = `${ot.code} · ${ot.empresa}`;
-    document.getElementById('detailInfo').innerHTML = `
-      <div class="flex flex-wrap gap-1.5">
-        ${tag(ot.tipo)}${tag(formatDateDMY(ot.fecha))}
-        ${[['Potencia', s.potencia], ['RPM', s.rpm], ['Voltaje', s.voltaje]].filter(x => x[1]).map(x => tag(`${x[0]}: ${x[1]}`)).join('')}
-        <span class="px-2 py-0.5 rounded-md bg-blue-50 border border-blue-200 text-blue-900 font-extrabold">${total}% · ${itemsDone}/${itemsTotal} ítems</span>
-      </div>
-      <p class="mt-2 text-slate-700 font-medium">${escapeHtml(ot.detalle)}</p>
-      ${renderConfirmationSummary(ot)}
-      ${renderRodamientosDetail(ot)}`;
-
-    const sel = document.getElementById('obsArea');
 
     document.getElementById('btnAddObs').addEventListener('click', () => {
       const ot = ots.find(o => o.id === detailId);
@@ -2218,17 +2096,25 @@
         persistOts();
       }
       ta.value = '';
-      renderDetail(); renderAll();
+      renderDetail();
+      renderAll();
       showToast('Observación agregada');
     });
 
     document.getElementById('obsList').addEventListener('click', (e) => {
       const b = e.target.closest('[data-del-obs]');
+      if (!b) return;
       const ot = ots.find(o => o.id === detailId);
-      const o = (ot?.obs || []).find(x => x.id === b?.dataset.delObs);
+      const o = (ot?.obs || []).find(x => x.id === b.dataset.delObs);
       if (!o || !confirm('¿Eliminar esta observación?')) return;
-      if (window.cloud) window.cloud.delObs(ot.id, o);
-      else { ot.obs = ot.obs.filter(x => x !== o); persistOts(); renderDetail(); renderAll(); }
+      if (window.cloud) {
+        window.cloud.delObs(ot.id, o).catch(() => showToast('No se pudo eliminar', true));
+      } else {
+        ot.obs = ot.obs.filter(x => x !== o);
+        persistOts();
+        renderDetail();
+        renderAll();
+      }
     });
 
     document.getElementById('detailClose').addEventListener('click', closeDetail);
@@ -2244,7 +2130,7 @@
       if (ot) deleteOt(ot);
     });
 
-    // Datos que llegan desde Firebase en tiempo real
+    // Sincronización en tiempo real desde Firebase
     window.onCloudOts = list => {
       ots = list.sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
       migrateOts();
@@ -2253,7 +2139,7 @@
     };
     window.onCloudWeights = w => { weights = w; renderAll(); };
 
-    // Pantalla de ingreso
+    // Pantalla de ingreso y registro de usuarios
     let regMode = false;
     window.onAuth = u => {
       document.getElementById('authBox').style.display = u ? 'none' : 'flex';
@@ -2261,17 +2147,24 @@
       chip.style.display = u ? 'inline-flex' : 'none';
       document.getElementById('btnLogout').style.display = u ? 'inline-flex' : 'none';
       document.getElementById('btnResetDemo').style.display = 'none';
-      if (u) chip.textContent = me() + (window.cloud.role === 'admin' ? ' · admin' : '');
-      else { ots = []; renderAll(); }
+      if (u) {
+        chip.textContent = `👤 ${me()}${window.cloud.role === 'admin' ? ' · Admin' : ''}`;
+      } else {
+        ots = [];
+        renderAll();
+      }
     };
+
     document.getElementById('btnLogout').addEventListener('click', () => window.cloud.logout());
     document.getElementById('authToggle').addEventListener('click', () => {
       regMode = !regMode;
-      document.getElementById('authName').style.display = regMode ? 'block' : 'none';
+      document.getElementById('authNameWrap').style.display = regMode ? 'block' : 'none';
       document.getElementById('authName').required = regMode;
       document.getElementById('authSubmit').textContent = regMode ? 'Crear cuenta' : 'Ingresar';
-      document.getElementById('authToggle').textContent = regMode ? 'Ya tengo cuenta' : '¿No tienes cuenta? Crear cuenta';
+      document.getElementById('authToggle').textContent = regMode ? 'Ya tengo cuenta · Iniciar sesión' : '¿No tienes cuenta? Crear usuario nuevo';
+      document.getElementById('authError').textContent = '';
     });
+
     document.getElementById('authForm').addEventListener('submit', async e => {
       e.preventDefault();
       const err = document.getElementById('authError');
@@ -2284,10 +2177,11 @@
         else await window.cloud.login(mail, pass);
       } catch (ex) {
         err.textContent = ({
-          'auth/invalid-credential': 'Correo o clave incorrectos.',
-          'auth/email-already-in-use': 'Ese correo ya tiene cuenta.',
-          'auth/weak-password': 'La clave debe tener al menos 6 caracteres.'
-        })[ex.code] || 'No se pudo ingresar. Revisa tus datos.';
+          'auth/invalid-credential': 'Correo o contraseña incorrectos.',
+          'auth/email-already-in-use': 'Ese correo ya está registrado.',
+          'auth/weak-password': 'La contraseña debe tener al menos 6 caracteres.',
+          'auth/operation-not-allowed': 'Activa Correo/Contraseña en Firebase Authentication.'
+        })[ex.code] || `Error al ingresar (${ex.code || 'revisa tu conexión'}).`;
       }
     });
 
@@ -2299,12 +2193,30 @@
       renderAll();
     });
   </script>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getFirestore, collection, doc, setDoc, getDoc, deleteDoc, updateDoc, onSnapshot, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      updateProfile,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      setDoc,
+      getDoc,
+      deleteDoc,
+      updateDoc,
+      onSnapshot,
+      arrayUnion,
+      arrayRemove
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // Pega aquí la configuración de tu app web de Firebase (ver README.md)
     const firebaseConfig = {
       apiKey: "AIzaSyA4JG9MvtHyJUNln-TtXErsMHNbU2my3RI",
       authDomain: "produccion-mes-byb.firebaseapp.com",
@@ -2315,17 +2227,13 @@
       measurementId: "G-HVRHVXWEF6"
     };
 
-    // Inicializar Firebase si la configuración parece completa (no tiene los placeholders PEGAR_AQUI)
-    const firebaseIsConfigured = !firebaseConfig.apiKey.startsWith("PEGAR") && 
-                                firebaseConfig.authDomain.includes(".") && 
-                                firebaseConfig.projectId.length > 0;
-    
+    const firebaseIsConfigured =
+      firebaseConfig.apiKey &&
+      !firebaseConfig.apiKey.startsWith("PEGAR") &&
+      firebaseConfig.projectId.length > 0;
+
     if (firebaseIsConfigured) {
       const app = initializeApp(firebaseConfig);
-      showToast('Firebase conectado exitosamente', false);
-    } else {
-      showToast('Firebase no configurado - modo local activado', true);
-    }
       const auth = getAuth(app);
       const db = getFirestore(app);
       let unsubs = [];
@@ -2333,8 +2241,10 @@
       window.cloud = {
         user: null,
         role: 'user',
-        // "obs" no se envía aquí para no pisar observaciones de otros usuarios
-        saveOt: ot => { const { obs, ...rest } = JSON.parse(JSON.stringify(ot)); return setDoc(doc(db, 'ots', ot.id), rest, { merge: true }); },
+        saveOt: ot => {
+          const { obs, ...rest } = JSON.parse(JSON.stringify(ot));
+          return setDoc(doc(db, 'ots', ot.id), rest, { merge: true });
+        },
         deleteOt: id => deleteDoc(doc(db, 'ots', id)),
         addObs: (id, o) => updateDoc(doc(db, 'ots', id), { obs: arrayUnion(o) }),
         delObs: (id, o) => updateDoc(doc(db, 'ots', id), { obs: arrayRemove(o) }),
@@ -2357,11 +2267,15 @@
         try {
           const snap = await getDoc(doc(db, 'users', user.uid));
           window.cloud.role = snap.exists() ? (snap.data().role || 'user') : 'user';
-        } catch (e) { window.cloud.role = 'user'; }
+        } catch (e) {
+          window.cloud.role = 'user';
+        }
         window.onAuth(user);
         unsubs.push(onSnapshot(collection(db, 'ots'), snap => window.onCloudOts(snap.docs.map(d => d.data()))));
         unsubs.push(onSnapshot(doc(db, 'config', 'weights'), d => { if (d.exists()) window.onCloudWeights(d.data()); }));
       });
+    } else {
+      showToast('Firebase no configurado - modo local activado', true);
     }
   </script>
 </body>
