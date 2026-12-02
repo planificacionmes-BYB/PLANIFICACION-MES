@@ -164,6 +164,17 @@
     <section class="no-print flex flex-wrap items-center justify-between gap-3">
       <div id="monthTabs" class="flex flex-wrap items-center gap-2"></div>
 
+      <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+      <label class="flex items-center gap-1.5 text-xs font-bold text-slate-600">
+        Ordenar:
+        <select id="sortSelect" class="px-2.5 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 cursor-pointer">
+          <option value="empresa">Por empresa (A–Z)</option>
+          <option value="ot_desc">N° de OT: mayor a menor</option>
+          <option value="ot_asc">N° de OT: menor a mayor</option>
+          <option value="fecha_asc">Fecha: más próxima primero</option>
+          <option value="fecha_desc">Fecha: más lejana primero</option>
+        </select>
+      </label>
       <div class="relative w-full sm:w-80">
         <input
           type="text"
@@ -174,6 +185,7 @@
         <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
         </svg>
+      </div>
       </div>
     </section>
 
@@ -1100,8 +1112,25 @@
       document.getElementById('activeMonthBadge').textContent = getMonthLabel(activeMonth);
     }
 
+    // Orden de la lista (por defecto: por empresa)
+    let sortMode = 'empresa';
+    try { sortMode = localStorage.getItem('ot_sort') || 'empresa'; } catch (e) {}
+
+    const natCmp = (a, b) => String(a || '').localeCompare(String(b || ''), 'es', { numeric: true, sensitivity: 'base' });
+    function sortOts(list) {
+      const byCode = (a, b) => natCmp(a.code, b.code);
+      const cmp = {
+        empresa: (a, b) => natCmp(a.empresa, b.empresa) || byCode(a, b),
+        ot_asc: byCode,
+        ot_desc: (a, b) => byCode(b, a),
+        fecha_asc: (a, b) => String(a.fecha || '9999').localeCompare(String(b.fecha || '9999')) || byCode(a, b),
+        fecha_desc: (a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')) || byCode(a, b)
+      }[sortMode] || byCode;
+      return [...list].sort(cmp);
+    }
+
     function getVisibleOts() {
-      return ots.filter(ot => {
+      return sortOts(ots.filter(ot => {
         const matchMonth = activeMonth === 'ALL' || (ot.fecha && ot.fecha.startsWith(activeMonth));
         if (!matchMonth) return false;
         if (!searchQuery.trim()) return true;
@@ -1123,7 +1152,7 @@
         ].join(' ').toLowerCase();
 
         return searchable.includes(q);
-      });
+      }));
     }
 
     function updateKpisAndBar(list) {
@@ -1244,7 +1273,22 @@
       }
       empty.classList.add('hidden');
 
+      const nCols = tbody.closest('table').querySelectorAll('thead tr:last-child th').length || 16;
+      const perCompany = {};
+      list.forEach(o => { const k = (o.empresa || 'Sin empresa').trim(); perCompany[k] = (perCompany[k] || 0) + 1; });
+      let lastCompany = null;
+
       list.forEach(ot => {
+        if (sortMode === 'empresa') {
+          const comp = (ot.empresa || 'Sin empresa').trim();
+          if (comp !== lastCompany) {
+            lastCompany = comp;
+            const hr = document.createElement('tr');
+            hr.className = 'bg-slate-100';
+            hr.innerHTML = `<td colspan="${nCols}" class="py-1.5 px-3 text-[11px] font-extrabold uppercase tracking-wide text-blue-900">${escapeHtml(comp)} <span class="font-semibold text-slate-500 normal-case">· ${perCompany[comp]} OT</span></td>`;
+            tbody.appendChild(hr);
+          }
+        }
         const { total, itemsDone, itemsTotal } = computeOtProgress(ot);
         const done = total === 100;
         const barClass = done ? 'bg-emerald-600' : total >= 50 ? 'bg-blue-700' : 'bg-amber-500';
@@ -2064,6 +2108,15 @@
       } else if (action === 'delete') {
         deleteOt(ot);
       }
+    });
+
+    const sortSel = document.getElementById('sortSelect');
+    sortSel.value = sortMode;
+    if (sortSel.value !== sortMode) { sortMode = 'empresa'; sortSel.value = 'empresa'; }
+    sortSel.addEventListener('change', () => {
+      sortMode = sortSel.value;
+      try { localStorage.setItem('ot_sort', sortMode); } catch (e) {}
+      renderAll();
     });
 
     document.getElementById('searchInput').addEventListener('input', (e) => {
