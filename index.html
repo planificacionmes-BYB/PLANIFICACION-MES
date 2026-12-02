@@ -475,38 +475,18 @@
         <div class="bg-amber-50/75 border border-amber-200 rounded-xl p-3.5 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="font-extrabold text-amber-950 uppercase tracking-wide">1. Área Mecánica</span>
-            <span class="text-[11px] text-amber-900 font-medium">Si queda en "No aplica", su porcentaje se redistribuye</span>
+            <span class="text-[11px] text-amber-900 font-medium">Si no marcas nada en un proceso, no aplica y su porcentaje se redistribuye</span>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div class="bg-white p-3 rounded-xl border border-amber-200 space-y-2">
-              <label class="block font-bold text-amber-950">Encamisado</label>
-              <select id="inputEncOption" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white text-xs font-medium focus:ring-2 focus:ring-amber-500 focus:outline-none">
-                <option value="No aplica">No aplica</option>
-                <option value="Lado carga">Lado carga</option>
-                <option value="Lado libre">Lado libre</option>
-                <option value="Ambos">Ambos</option>
-                <option value="Otros">Otros</option>
-              </select>
-              <div id="boxEncDesc" class="hidden">
-                <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">¿Qué se encamisa? *</label>
-                <input type="text" id="inputEncDesc" placeholder="Ej. Alojamiento tapa lado carga..." class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none" />
-              </div>
+              <label class="block font-bold text-amber-950">Encamisado <span class="text-[10px] font-medium text-slate-500">(marca todo lo que corresponda)</span></label>
+              <div id="mechEnc" class="space-y-1"></div>
             </div>
 
             <div class="bg-white p-3 rounded-xl border border-amber-200 space-y-2">
-              <label class="block font-bold text-amber-950">Metalizado</label>
-              <select id="inputMetOption" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white text-xs font-medium focus:ring-2 focus:ring-amber-500 focus:outline-none">
-                <option value="No aplica">No aplica</option>
-                <option value="Lado carga">Lado carga</option>
-                <option value="Lado libre">Lado libre</option>
-                <option value="Ambos">Ambos</option>
-                <option value="Otros">Otros</option>
-              </select>
-              <div id="boxMetDesc" class="hidden">
-                <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">¿Qué se metaliza? *</label>
-                <input type="text" id="inputMetDesc" placeholder="Ej. Muñón de eje lado libre..." class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none" />
-              </div>
+              <label class="block font-bold text-amber-950">Metalizado <span class="text-[10px] font-medium text-slate-500">(marca todo lo que corresponda)</span></label>
+              <div id="mechMet" class="space-y-1"></div>
             </div>
 
             <div class="bg-white p-3 rounded-xl border border-amber-200 space-y-2">
@@ -827,6 +807,20 @@
       informe: 'Informe entregado'
     };
 
+    const MECH_OPTIONS = {
+      encamisado: [
+        ['tapa_carga', 'Tapa lado carga'], ['tapa_libre', 'Tapa lado libre'],
+        ['contratapa_carga', 'Contratapa lado carga'], ['contratapa_libre', 'Contratapa lado libre'],
+        ['eje_carga', 'Eje lado carga'], ['eje_libre', 'Eje lado libre']
+      ],
+      metalado: [
+        ['eje_carga', 'Eje lado carga'], ['eje_libre', 'Eje lado libre'],
+        ['tapa_carga', 'Tapa lado carga'], ['tapa_libre', 'Tapa lado libre'],
+        ['cono', 'Cono']
+      ]
+    };
+    const isMechKey = k => k === 'encamisado' || k === 'metalado';
+
     function sidesOf(option) {
       if (option === 'Ambos') return ['carga', 'libre'];
       if (option === 'Lado libre') return ['libre'];
@@ -851,10 +845,21 @@
     function getItems(ot, key) {
       const p = ot.processes[key];
       if (!p) return [];
-      if (key === 'encamisado' || key === 'metalado') {
+      if (isMechKey(key)) {
+        if (Array.isArray(p.items)) {
+          return p.items.map(it => ({
+            ref: it.id,
+            label: it.label,
+            obs: it.obs || '',
+            done: Boolean(p.checks?.[it.id]),
+            by: p.checksBy?.[it.id] || ''
+          }));
+        }
+        // OT antiguas (lado carga / libre / ambos / otros)
         return sidesOf(p.option).map(sd => ({
           ref: sd,
           label: SIDE_LABELS[sd],
+          obs: p.desc || '',
           done: Boolean(p.checks?.[sd]),
           by: p.checksBy?.[sd] || ''
         }));
@@ -1112,8 +1117,7 @@
         const searchable = [
           ot.code, ot.empresa, ot.tipo, ot.detalle,
           s.potencia, s.rpm, s.voltaje,
-          p.encamisado?.option, p.encamisado?.desc,
-          p.metalado?.option, p.metalado?.desc,
+          ...['encamisado', 'metalado'].flatMap(k => p[k]?.active ? getItems(ot, k).flatMap(it => [it.label, it.obs]) : []),
           p.fabricacion?.desc, p.balanceo?.note,
           ...carga, ...libre, ...authors
         ].join(' ').toLowerCase();
@@ -1156,6 +1160,7 @@
           <input type="checkbox" data-action="check" data-id="${ot.id}" data-proc="${key}" data-ref="${it.ref}" ${it.done ? 'checked' : ''} />
           <div class="min-w-0 flex-1">
             <span class="block leading-tight">${escapeHtml(it.label)}</span>
+            ${it.obs ? `<span class="block text-[10px] text-slate-500 font-medium break-words">${escapeHtml(it.obs)}</span>` : ''}
             ${it.done && it.by ? `<span class="check-author">✓ ${escapeHtml(it.by)}</span>` : ''}
           </div>
         </label>`).join('');
@@ -1179,8 +1184,7 @@
           </td>`;
       }
       const items = getItems(ot, key);
-      const desc = key !== 'fabricacion' && proc.desc
-        ? `<p class="text-[10px] text-slate-700 font-medium break-words">${escapeHtml(proc.desc)}</p>` : '';
+      const desc = '';
       return `
         <td class="py-2.5 px-2.5 align-top border-r border-slate-100">
           <div class="flex flex-col gap-1.5">
@@ -1345,27 +1349,132 @@
     const otModal = document.getElementById('otModal');
     const otForm = document.getElementById('otForm');
 
+    // Borrador de encamisado / metalizado: { sel: {id: {on, obs}}, otros: [{name, obs}] }
+    let mechDraft = {
+      encamisado: { sel: {}, otros: [] },
+      metalado: { sel: {}, otros: [] }
+    };
+    const MECH_BOX = { encamisado: 'mechEnc', metalado: 'mechMet' };
+
+    function renderMechForm(key) {
+      const d = mechDraft[key];
+      const inp = 'w-full px-2 py-1 border border-slate-300 rounded-md text-[11px] focus:ring-2 focus:ring-amber-500 focus:outline-none';
+      const std = MECH_OPTIONS[key].map(([id, label]) => {
+        const st = d.sel[id] || { on: false, obs: '' };
+        return `
+          <div>
+            <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-800">
+              <input type="checkbox" data-mech="${key}" data-id="${id}" class="rounded text-amber-600" ${st.on ? 'checked' : ''} />
+              <span>${escapeHtml(label)}</span>
+            </label>
+            ${st.on ? `<input type="text" data-mech-obs="${key}" data-id="${id}" value="${escapeHtml(st.obs || '')}" placeholder="Observación (opcional)" class="${inp} mt-1 ml-6 !w-[calc(100%-1.5rem)]" />` : ''}
+          </div>`;
+      }).join('');
+      const otros = d.otros.map((o, i) => `
+        <div class="ml-6 flex gap-1 items-start">
+          <div class="flex-1 space-y-1">
+            <input type="text" data-mech-otro-name="${key}" data-i="${i}" value="${escapeHtml(o.name)}" placeholder="¿Qué se trabaja?" class="${inp}" />
+            <input type="text" data-mech-otro-obs="${key}" data-i="${i}" value="${escapeHtml(o.obs)}" placeholder="Observación (opcional)" class="${inp}" />
+          </div>
+          <button type="button" data-mech-otro-del="${key}" data-i="${i}" class="px-1.5 text-rose-600 font-bold cursor-pointer" title="Quitar">&times;</button>
+        </div>`).join('');
+      document.getElementById(MECH_BOX[key]).innerHTML = std + `
+        <div class="pt-1 border-t border-amber-100">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-800">Otros</span>
+            <button type="button" data-mech-otro-add="${key}" class="text-[11px] font-bold text-amber-800 hover:text-amber-950 cursor-pointer">+ Agregar</button>
+          </div>
+          <div class="space-y-1.5 mt-1">${otros}</div>
+        </div>`;
+    }
+
+    function loadMechDraft(key, proc) {
+      const d = { sel: {}, otros: [] };
+      if (proc?.active) {
+        const known = new Set(MECH_OPTIONS[key].map(x => x[0]));
+        if (Array.isArray(proc.items)) {
+          proc.items.forEach(it => {
+            if (known.has(it.id)) d.sel[it.id] = { on: true, obs: it.obs || '' };
+            else d.otros.push({ name: it.label, obs: it.obs || '' });
+          });
+        } else {
+          // OT antigua: cada lado pasa a ser un trabajo en "Otros", conservando sus checks
+          sidesOf(proc.option).forEach(sd => d.otros.push({ name: SIDE_LABELS[sd], obs: proc.desc || '' }));
+        }
+      }
+      mechDraft[key] = d;
+      renderMechForm(key);
+    }
+
+    document.getElementById('otForm').addEventListener('change', e => {
+      const t = e.target;
+      if (t.dataset.mech) {
+        const d = mechDraft[t.dataset.mech];
+        const cur = d.sel[t.dataset.id] || { on: false, obs: '' };
+        d.sel[t.dataset.id] = { ...cur, on: t.checked };
+        renderMechForm(t.dataset.mech);
+      }
+    });
+    document.getElementById('otForm').addEventListener('input', e => {
+      const t = e.target;
+      if (t.dataset.mechObs) {
+        const d = mechDraft[t.dataset.mechObs];
+        d.sel[t.dataset.id] = { ...(d.sel[t.dataset.id] || { on: true }), obs: t.value };
+      } else if (t.dataset.mechOtroName) {
+        mechDraft[t.dataset.mechOtroName].otros[Number(t.dataset.i)].name = t.value;
+      } else if (t.dataset.mechOtroObs) {
+        mechDraft[t.dataset.mechOtroObs].otros[Number(t.dataset.i)].obs = t.value;
+      }
+    });
+    document.getElementById('otForm').addEventListener('click', e => {
+      const add = e.target.closest('[data-mech-otro-add]');
+      const del = e.target.closest('[data-mech-otro-del]');
+      if (add) {
+        const k = add.dataset.mechOtroAdd;
+        mechDraft[k].otros.push({ name: '', obs: '' });
+        renderMechForm(k);
+        const names = document.querySelectorAll(`[data-mech-otro-name="${k}"]`);
+        names[names.length - 1]?.focus();
+      } else if (del) {
+        const k = del.dataset.mechOtroDel;
+        mechDraft[k].otros.splice(Number(del.dataset.i), 1);
+        renderMechForm(k);
+      }
+    });
+
+    function buildMechProcess(key, old) {
+      const d = mechDraft[key];
+      const items = [];
+      MECH_OPTIONS[key].forEach(([id, label]) => {
+        if (d.sel[id]?.on) items.push({ id, label, obs: (d.sel[id].obs || '').trim() });
+      });
+      d.otros.forEach((o, i) => {
+        const name = o.name.trim();
+        if (name) items.push({ id: `otro_${i}_${Date.now().toString(36)}`, label: name, obs: o.obs.trim() });
+      });
+      if (!items.length) return { active: false, items: [], checks: {}, checksBy: {}, value: 0 };
+      // Conservar los checks ya marcados (se comparan por nombre del trabajo)
+      const prevItems = old?.processes?.[key]?.active ? getItems(old, key) : [];
+      const checks = {};
+      const checksBy = {};
+      items.forEach(it => {
+        const j = prevItems.findIndex(x => x.label === it.label);
+        if (j >= 0) {
+          checks[it.id] = prevItems[j].done;
+          checksBy[it.id] = prevItems[j].by || '';
+          prevItems.splice(j, 1);
+        }
+      });
+      return { active: true, items, checks, checksBy, value: 0 };
+    }
+
     function syncMechanicInputs() {
-      const encOpt = document.getElementById('inputEncOption').value;
-      const boxEnc = document.getElementById('boxEncDesc');
-      const inpEnc = document.getElementById('inputEncDesc');
-      boxEnc.classList.toggle('hidden', encOpt === 'No aplica');
-      inpEnc.required = encOpt !== 'No aplica';
-
-      const metOpt = document.getElementById('inputMetOption').value;
-      const boxMet = document.getElementById('boxMetDesc');
-      const inpMet = document.getElementById('inputMetDesc');
-      boxMet.classList.toggle('hidden', metOpt === 'No aplica');
-      inpMet.required = metOpt !== 'No aplica';
-
       const fabOn = document.getElementById('chkFabActive').checked;
       document.getElementById('boxFabDesc').classList.toggle('hidden', !fabOn);
       document.getElementById('msgFabNA').classList.toggle('hidden', fabOn);
       document.getElementById('inputFabDesc').required = fabOn;
     }
 
-    document.getElementById('inputEncOption').addEventListener('change', syncMechanicInputs);
-    document.getElementById('inputMetOption').addEventListener('change', syncMechanicInputs);
     document.getElementById('chkFabActive').addEventListener('change', syncMechanicInputs);
 
     function renderBearingDraftLists() {
@@ -1476,11 +1585,8 @@
       document.getElementById('inputVoltaje').value = s.voltaje || '';
 
       const p = existing?.processes || {};
-      document.getElementById('inputEncOption').value = p.encamisado?.active ? (p.encamisado.option || 'Lado carga') : 'No aplica';
-      document.getElementById('inputEncDesc').value = p.encamisado?.desc || '';
-
-      document.getElementById('inputMetOption').value = p.metalado?.active ? (p.metalado.option || 'Lado carga') : 'No aplica';
-      document.getElementById('inputMetDesc').value = p.metalado?.desc || '';
+      loadMechDraft('encamisado', p.encamisado);
+      loadMechDraft('metalado', p.metalado);
 
       document.getElementById('chkFabActive').checked = Boolean(p.fabricacion?.active);
       document.getElementById('inputFabDesc').value = p.fabricacion?.desc || '';
@@ -1518,10 +1624,6 @@
       const rpm = document.getElementById('inputRpm').value.trim();
       const voltaje = document.getElementById('inputVoltaje').value.trim();
 
-      const encOpt = document.getElementById('inputEncOption').value;
-      const encDesc = document.getElementById('inputEncDesc').value.trim();
-      const metOpt = document.getElementById('inputMetOption').value;
-      const metDesc = document.getElementById('inputMetDesc').value.trim();
       const fabActive = document.getElementById('chkFabActive').checked;
       const fabDesc = document.getElementById('inputFabDesc').value.trim();
 
@@ -1550,14 +1652,6 @@
         }
       });
 
-      const mech = (key, opt, desc) => ({
-        active: opt !== 'No aplica',
-        option: opt,
-        desc: opt !== 'No aplica' ? desc : '',
-        checks: opt !== 'No aplica' ? keepChecks(key) : {},
-        checksBy: opt !== 'No aplica' ? keepBy(key) : {},
-        value: 0
-      });
       const simple = key => ({ active: true, checks: keepChecks(key), checksBy: keepBy(key), value: 0 });
 
       const data = {
@@ -1565,8 +1659,8 @@
         createdBy: old?.createdBy || me(),
         specs: { potencia, rpm, voltaje },
         processes: {
-          encamisado: mech('encamisado', encOpt, encDesc),
-          metalado: mech('metalado', metOpt, metDesc),
+          encamisado: buildMechProcess('encamisado', old),
+          metalado: buildMechProcess('metalado', old),
           fabricacion: { active: fabActive, desc: fabActive ? fabDesc : '', checks: fabActive ? fabChecks : {}, checksBy: fabActive ? fabBy : {}, value: 0 },
           balanceo: { ...simple('balanceo'), note: balanceoNote },
           rodamientos: {
@@ -1726,12 +1820,12 @@
             s.voltaje ? `Voltaje: ${s.voltaje}` : ''
           ].filter(Boolean).join(' · ');
 
-          const fmtIt = it => `${it.done ? '☑' : '☐'} ${it.side ? SIDE_LABELS[it.side] + ' ' : ''}${it.label}${it.done && it.by ? ` [${it.by}]` : ''}`;
+          const fmtIt = it => `${it.done ? '☑' : '☐'} ${it.side ? SIDE_LABELS[it.side] + ' ' : ''}${it.label}${it.obs ? ' (' + it.obs + ')' : ''}${it.done && it.by ? ` [${it.by}]` : ''}`;
           const marks = key => getItems(ot, key).map(fmtIt).join('   ');
 
           const mecParts = [];
-          if (p.encamisado?.active) mecParts.push(`Encamisado (${p.encamisado.desc || '-'}): ${marks('encamisado')}`);
-          if (p.metalado?.active) mecParts.push(`Metalizado (${p.metalado.desc || '-'}): ${marks('metalado')}`);
+          if (p.encamisado?.active) mecParts.push(`Encamisado: ${marks('encamisado')}`);
+          if (p.metalado?.active) mecParts.push(`Metalizado: ${marks('metalado')}`);
           if (p.fabricacion?.active) mecParts.push(`Fabricación: ${marks('fabricacion')}`);
           const mecSummary = mecParts.length ? mecParts.join('  |  ') : 'Área Mecánica: No aplica';
 
@@ -2059,7 +2153,7 @@
         const rows = items.map(it => `
           <div class="flex items-center justify-between py-1 border-b border-slate-100 last:border-0">
             <span class="${it.done ? 'text-emerald-800 font-bold' : 'text-slate-500'}">
-              ${it.done ? '☑' : '☐'} ${it.side ? `${SIDE_LABELS[it.side]}: ` : ''}${escapeHtml(it.label)}
+              ${it.done ? '☑' : '☐'} ${it.side ? `${SIDE_LABELS[it.side]}: ` : ''}${escapeHtml(it.label)}${it.obs ? ` <span class="font-medium text-slate-400">· ${escapeHtml(it.obs)}</span>` : ''}
             </span>
             <span class="text-[11px] font-semibold ${it.done ? 'text-emerald-700' : 'text-slate-400'}">
               ${it.done ? (it.by || 'Marcado') : 'Pendiente'}
