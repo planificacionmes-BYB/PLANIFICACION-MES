@@ -181,6 +181,10 @@
   <nav class="no-print toolbar bg-white border-b border-slate-200" aria-label="Herramientas por área">
     <strong>Herramientas</strong><details class="tool"><summary>Mantenimiento</summary><div>Sin herramientas todavía</div></details><details class="tool"><summary>Bobinado</summary><div>Sin herramientas todavía</div></details><details class="tool"><summary>Mecánica</summary><div>Sin herramientas todavía</div></details><details class="tool"><summary>Balanceo</summary><div>Sin herramientas todavía</div></details><details class="tool"><summary>Armado</summary><div>Sin herramientas todavía</div></details>
     <details class="tool"><summary>Control de Calidad</summary><div><button type="button" id="btnR63">R-63 Detalle de ingreso de equipo</button></div></details>
+    <button type="button" id="btnFiles">Archivos</button>
+    <button type="button" id="btnBackup">Copia del mes</button>
+    <label class="cursor-pointer font-semibold">Ver copia <input type="file" id="copyIn" accept=".json" class="hidden" /></label>
+    <button type="button" id="btnPurge">Borrar mes</button>
     <button type="button" id="btnTheme" style="margin-left:auto">Modo oscuro</button>
   </nav>
   <div id="toolView" class="no-print hidden fixed inset-0 z-50 bg-slate-900/70 p-2 flex flex-col">
@@ -569,6 +573,10 @@
             </div>
           </div>
         </div>
+
+        <label class="block bg-slate-50 border border-slate-200 rounded-xl p-3.5 font-bold">Armado: otros trabajos (uno por línea)
+          <textarea id="armadoExtra" rows="3" class="w-full mt-1 px-2.5 py-1.5 border border-slate-300 rounded-lg font-normal"></textarea>
+        </label>
 
         <!-- 2. Área de Armado -->
         <div class="bg-sky-50/75 border border-sky-200 rounded-xl p-3.5 space-y-3">
@@ -1796,6 +1804,11 @@
       };
       Object.keys(data.processes).forEach(key => syncValue(data, key));
 
+      const prevTasks = old?.tasks || [];
+      const extra = document.getElementById('armadoExtra').value.split('\n').map(x => x.trim()).filter(Boolean);
+      data.tasks = prevTasks.filter(t => !t.src).concat(extra.map((text, i) =>
+        prevTasks.find(t => t.src && t.text === text) || { id: `arm-${Date.now()}-${i}`, proc: 'armado', text, from: 'Armado', src: 'form', done: false, by: '' }));
+
       if (old && otHasProgress(old) && !confirm(`¿Está seguro de GUARDAR los cambios en ${old.code}? Esta acción modifica información ya registrada.`)) return;
 
       if (old) {
@@ -2112,15 +2125,17 @@
           });
         }
 
-        const link = document.createElement('a');
         const safeMonth = (all ? 'TODOS' : activeMonth).replace(/[^a-zA-Z0-9_-]/g, '_');
-        link.download = `Control_Mensual_${safeMonth}.png`;
-        link.href = canvas.toDataURL('image/png');
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-
-        showToast(`Imagen PNG descargada (${monthLabel})`);
+        const pdf = new jspdf.jsPDF('l', 'mm', 'a4'), pageH = Math.floor(canvas.width * 190 / 277);
+        for (let y = 0; y < canvas.height; y += pageH) {
+          const part = document.createElement('canvas');
+          part.width = canvas.width; part.height = Math.min(pageH, canvas.height - y);
+          part.getContext('2d').drawImage(canvas, 0, -y);
+          if (y) pdf.addPage();
+          pdf.addImage(part.toDataURL('image/png'), 'PNG', 10, 10, 277, part.height * 277 / part.width);
+        }
+        pdf.save(`Control_Mensual_${safeMonth}.pdf`);
+        showToast(`PDF descargado (${monthLabel})`);
       } catch (err) {
         console.error('Error al exportar PNG:', err);
         showToast('No se pudo exportar la imagen PNG', true);
@@ -2454,8 +2469,9 @@
     const openLists = new Set(), baseRenderChecks = renderChecks;
     renderChecks = (ot, key, items) => {
       const html = baseRenderChecks(ot, key, items), id = ot.id + '|' + key + '|' + (items[0]?.side || '');
-      if (items.length <= 3) return html;
-      return `<details data-list="${id}" ${openLists.has(id) ? 'open' : ''}><summary class="cursor-pointer font-bold text-[11px] text-blue-800 py-1">Ver trabajos (${items.filter(i => i.done).length}/${items.length})</summary>${html}</details>`;
+      const note = key !== 'balanceo' ? '' : `<input data-bal="${ot.id}" value="${escapeHtml(ot.balObs || '')}" placeholder="Observación de balanceo" class="w-full mt-1 px-2 py-1 text-[11px] border border-slate-300 rounded" />`;
+      if (items.length <= 2) return html + note;
+      return baseRenderChecks(ot, key, items.slice(0, 2)) + `<details data-list="${id}" ${openLists.has(id) ? 'open' : ''}><summary class="cursor-pointer font-bold text-[11px] text-blue-800 py-1">Ver ${items.length - 2} más</summary>${baseRenderChecks(ot, key, items.slice(2))}</details>` + note;
     };
     document.addEventListener('toggle', e => {
       const id = e.target.dataset?.list;
@@ -2513,6 +2529,79 @@
       document.getElementById('toolView').classList.remove('hidden');
     });
     document.getElementById('toolClose').addEventListener('click', () => document.getElementById('toolView').classList.add('hidden'));
+
+    const DRIVE_URL = 'https://script.google.com/macros/s/AKfycbwvoVayszDliQbOXW713eh4qcCR5h6sulzPAN-g7jkaNViOKbTcxfIgl713bMMTQVMQ/exec';
+    const byId = id => document.getElementById(id);
+    const oldOpen = openOtModal;
+    openOtModal = (existing = null) => {
+      oldOpen(existing);
+      byId('armadoExtra').value = (existing?.tasks || []).filter(t => t.src).map(t => t.text).join('\n');
+    };
+    document.addEventListener('change', e => {
+      const ot = ots.find(o => o.id === e.target.dataset?.bal);
+      if (ot) { ot.balObs = e.target.value.trim(); persistOts(); cloudSave(ot); }
+    });
+
+    // Copias de seguridad
+    let backedUp = '';
+    const monthOts = () => ots.filter(o => o.fecha?.startsWith(activeMonth));
+    byId('btnBackup').onclick = () => {
+      const list = activeMonth === 'ALL' ? ots : monthOts();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ month: activeMonth, ots: list })], { type: 'application/json' }));
+      a.download = `copia_${activeMonth}.json`; a.click();
+      backedUp = activeMonth;
+    };
+    byId('copyIn').onchange = async e => {
+      const w = window.open('', '_blank');
+      if (!w) return showToast('Permite las ventanas emergentes para ver la copia', true);
+      try {
+        const data = JSON.parse(await e.target.files[0].text());
+        w.document.write(`<meta charset="utf-8"><title>Copia ${escapeHtml(data.month)}</title><h2>Copia ${escapeHtml(data.month)} (solo lectura)</h2>` +
+          data.ots.map(o => `<details><summary><b>${escapeHtml(o.code)}</b> ${escapeHtml(o.empresa || '')}</summary><ul>` +
+            Object.keys(o.processes).filter(k => o.processes[k].active && k !== 'tipo').flatMap(k => getItems(o, k).map(i => `<li>${i.done ? '☑' : '☐'} ${k}: ${escapeHtml(i.label)}</li>`)).join('') +
+            (o.balObs ? `<li>Balanceo: ${escapeHtml(o.balObs)}</li>` : '') +
+            (o.obs || []).map(b => `<li>Observación: ${escapeHtml(b.text)}</li>`).join('') + '</ul></details>').join(''));
+      } catch (err) { showToast('No se pudo abrir la copia', true); }
+      e.target.value = '';
+    };
+    byId('btnPurge').onclick = () => {
+      if (!isAdminUser()) return showToast('Solo un administrador puede borrar', true);
+      if (activeMonth === 'ALL' || backedUp !== activeMonth) return showToast('Primero descarga la copia de ese mes', true);
+      const list = monthOts();
+      if (prompt(`Se borrarán ${list.length} OT de ${activeMonth}. Revisa que la copia esté guardada y escribe BORRAR`) !== 'BORRAR') return;
+      list.forEach(o => window.cloud && window.cloud.deleteOt(o.id).catch(() => showToast('No se pudo eliminar', true)));
+      ots = ots.filter(o => !list.includes(o)); persistOts(); renderAll();
+    };
+
+    // Archivos en Google Drive (carpeta por OT o por área)
+    byId('btnFiles').onclick = () => {
+      if (!DRIVE_URL || !window.cloud) return showToast('Falta configurar Google Drive', true);
+      const folder = (prompt('Escribe el código de la OT o el nombre del área') || '').trim().toUpperCase();
+      if (!folder) return;
+      const input = document.createElement('input');
+      input.type = 'file'; input.accept = 'image/*,.pdf,.doc,.docx';
+      const w = window.open('', '_blank');
+      const call = async extra => {
+        const res = await fetch(DRIVE_URL, { method: 'POST', body: JSON.stringify({ token: await window.cloud.token(), folder, ...extra }) });
+        const out = await res.json();
+        if (out.error) throw new Error(out.error);
+        return out.files;
+      };
+      const show = files => {
+        w.document.body.innerHTML = `<h3>Archivos: ${escapeHtml(folder)}</h3>` + files.map(f => `<p><a target="_blank" href="${escapeHtml(f.url)}">${escapeHtml(f.name)}</a></p>`).join('');
+        w.document.body.append('Subir archivo (máx. 10 MB): ', input);
+      };
+      const fail = () => showToast('No se pudo conectar con Drive', true);
+      input.onchange = () => {
+        const f = input.files[0];
+        if (!f || f.size > 10e6) return w.alert('El archivo supera 10 MB');
+        const r = new FileReader();
+        r.onload = () => call({ name: f.name, type: f.type, data: r.result.split(',')[1] }).then(show).catch(fail);
+        r.readAsDataURL(f);
+      };
+      call({}).then(show).catch(fail);
+    };
 
     window.onCloudWeights = w => { weights = w; renderAll(); };
 
@@ -2652,6 +2741,7 @@
       let unsubs = [];
 
       window.cloud = {
+        token: () => auth.currentUser.getIdToken(),
         user: null,
         role: 'user',
         saveOt: ot => {
