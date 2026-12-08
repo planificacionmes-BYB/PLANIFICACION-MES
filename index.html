@@ -1972,7 +1972,7 @@
           };
 
           const armSummary = `Rodamientos: ${marks('rodamientos')}   |   ${single('armado', 'Armado')}`;
-          const balCalSummary = `${single('balanceo', `Balanceo (${p.balanceo?.note || '-'})`)}   ${single('pruebas', 'Prueba dinámica')}   ${single('listo', 'Listo')}   ${single('informe', 'Informe técnico')}`;
+          const balCalSummary = `${single('balanceo', `Balanceo (${p.balanceo?.note || '-'})${ot.balObs ? ` Obs: ${ot.balObs}` : ''}`)}   ${single('pruebas', 'Prueba dinámica')}   ${single('listo', 'Listo')}   ${single('informe', 'Informe técnico')}`;
 
           return {
             code: ot.code,
@@ -2601,6 +2601,15 @@
         r.readAsDataURL(f);
       };
       call({}).then(show).catch(fail);
+    };
+
+    const oldDetail = renderDetail;
+    renderDetail = (...args) => {
+      oldDetail(...args);
+      const box = byId('detailInfo');
+      box.querySelector('[data-balnote]')?.remove();
+      const ot = ots.find(o => o.id === detailId && o.balObs);
+      if (ot) box.insertAdjacentHTML('beforeend', `<p data-balnote class="mt-2 font-semibold">Observación de balanceo: ${escapeHtml(ot.balObs)}</p>`);
     };
 
     window.onCloudWeights = w => { weights = w; renderAll(); };
