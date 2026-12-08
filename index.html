@@ -116,21 +116,21 @@
           type="button"
           id="btnDownloadPng"
           class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-emerald-950 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-xl transition cursor-pointer shadow-2xs"
-          title="Descargar todo el mes activo como imagen PNG"
+          title="Descargar el mes activo en PDF"
         >
           <svg class="w-4 h-4 text-emerald-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
           </svg>
-          <span>PNG del mes</span>
+          <span>PDF del mes</span>
         </button>
 
         <button
           type="button"
           id="btnDownloadPngAll"
           class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-emerald-950 bg-white hover:bg-emerald-50 border border-emerald-300 rounded-xl transition cursor-pointer"
-          title="Descargar todas las OT de todos los meses en una sola imagen"
+          title="Descargar todas las OT de todos los meses en un PDF"
         >
-          <span>PNG de todo</span>
+          <span>PDF de todo</span>
         </button>
 
         <button
@@ -179,11 +179,12 @@
     </div>
   </header>
   <nav class="no-print toolbar bg-white border-b border-slate-200" aria-label="Herramientas por área">
-    <strong>Herramientas</strong><details class="tool"><summary>Mantenimiento</summary><div>Sin herramientas todavía</div></details><details class="tool"><summary>Bobinado</summary><div>Sin herramientas todavía</div></details><details class="tool"><summary>Mecánica</summary><div>Sin herramientas todavía</div></details><details class="tool"><summary>Balanceo</summary><div>Sin herramientas todavía</div></details><details class="tool"><summary>Armado</summary><div>Sin herramientas todavía</div></details>
-    <details class="tool"><summary>Control de Calidad</summary><div><button type="button" id="btnR63">R-63 Detalle de ingreso de equipo</button></div></details>
-    <button type="button" id="btnFiles">Archivos</button>
-    <button type="button" id="btnBackup">Copia del mes</button>
-    <label class="cursor-pointer font-semibold">Ver copia <input type="file" id="copyIn" accept=".json" class="hidden" /></label>
+    <strong>Herramientas</strong><details class="tool"><summary>Mantenimiento</summary><div><button type="button" data-folder="Mantenimiento">Subir / ver archivos</button></div></details><details class="tool"><summary>Bobinado</summary><div><button type="button" data-folder="Bobinado">Subir / ver archivos</button></div></details><details class="tool"><summary>Mecánica</summary><div><button type="button" data-folder="Mecánica">Subir / ver archivos</button></div></details><details class="tool"><summary>Balanceo</summary><div><button type="button" data-folder="Balanceo">Subir / ver archivos</button></div></details><details class="tool"><summary>Armado</summary><div><button type="button" data-folder="Armado">Subir / ver archivos</button></div></details>
+    <details class="tool"><summary>Control de Calidad</summary><div><button type="button" id="btnR63">R-63 Detalle de ingreso de equipo</button><button type="button" data-folder="Control de Calidad">Subir / ver archivos</button></div></details>
+    <button type="button" id="btnFiles">Archivos por OT</button>
+    <button type="button" id="btnBackup">Crear copia</button>
+    <label class="cursor-pointer font-semibold">Cargar copia <input type="file" id="copyIn" accept=".json" class="hidden" /></label>
+    <button type="button" id="btnCloseCopy" class="hidden" style="background:#b91c1c;color:#fff">Cerrar copia (solo revisión)</button>
     <button type="button" id="btnPurge">Borrar mes</button>
     <button type="button" id="btnTheme" style="margin-left:auto">Modo oscuro</button>
   </nav>
@@ -574,10 +575,6 @@
           </div>
         </div>
 
-        <label class="block bg-slate-50 border border-slate-200 rounded-xl p-3.5 font-bold">Armado: otros trabajos (uno por línea)
-          <textarea id="armadoExtra" rows="3" class="w-full mt-1 px-2.5 py-1.5 border border-slate-300 rounded-lg font-normal"></textarea>
-        </label>
-
         <!-- 2. Área de Armado -->
         <div class="bg-sky-50/75 border border-sky-200 rounded-xl p-3.5 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -619,6 +616,12 @@
                 + Agregar otro rodamiento
               </button>
             </div>
+          </div>
+          <div class="bg-white p-3 rounded-xl border border-sky-200 space-y-2">
+            <span class="font-bold text-sky-950">Otros trabajos de armado</span>
+            <div id="armadoRows" class="space-y-2"></div>
+            <button type="button" id="btnAddArmado" class="w-full py-1.5 text-xs font-semibold text-sky-900 bg-sky-50 border border-dashed border-sky-300 rounded-lg cursor-pointer">+ Agregar trabajo</button>
+            <textarea id="armadoExtra" class="hidden"></textarea>
           </div>
         </div>
 
@@ -2138,7 +2141,7 @@
         showToast(`PDF descargado (${monthLabel})`);
       } catch (err) {
         console.error('Error al exportar PNG:', err);
-        showToast('No se pudo exportar la imagen PNG', true);
+        showToast('No se pudo generar el PDF', true);
       }
     }
 
@@ -2471,7 +2474,8 @@
       const html = baseRenderChecks(ot, key, items), id = ot.id + '|' + key + '|' + (items[0]?.side || '');
       const note = key !== 'balanceo' ? '' : `<input data-bal="${ot.id}" value="${escapeHtml(ot.balObs || '')}" placeholder="Observación de balanceo" class="w-full mt-1 px-2 py-1 text-[11px] border border-slate-300 rounded" />`;
       if (items.length <= 2) return html + note;
-      return baseRenderChecks(ot, key, items.slice(0, 2)) + `<details data-list="${id}" ${openLists.has(id) ? 'open' : ''}><summary class="cursor-pointer font-bold text-[11px] text-blue-800 py-1">Ver ${items.length - 2} más</summary>${baseRenderChecks(ot, key, items.slice(2))}</details>` + note;
+      const first = [...items.filter(i => i.done), ...items.filter(i => !i.done)].slice(0, 2);
+      return baseRenderChecks(ot, key, first) + `<details data-list="${id}" ${openLists.has(id) ? 'open' : ''}><summary class="cursor-pointer font-bold text-[11px] text-blue-800 py-1">Ver ${items.length - 2} más</summary>${baseRenderChecks(ot, key, items.filter(i => !first.includes(i)))}</details>` + note;
     };
     document.addEventListener('toggle', e => {
       const id = e.target.dataset?.list;
@@ -2548,21 +2552,39 @@
     byId('btnBackup').onclick = () => {
       const list = activeMonth === 'ALL' ? ots : monthOts();
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([JSON.stringify({ month: activeMonth, ots: list })], { type: 'application/json' }));
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ month: activeMonth, ots: list, weights })], { type: 'application/json' }));
       a.download = `copia_${activeMonth}.json`; a.click();
       backedUp = activeMonth;
     };
+    let live = null;
+    const basePersist = persistOts, baseCloudSave = cloudSave;
+    persistOts = () => { if (!live) basePersist(); };
+    cloudSave = ot => { if (!live) return baseCloudSave(ot); };
+    const copyButtons = on => {
+      byId('btnCloseCopy').classList.toggle('hidden', !on);
+      ['btnBackup', 'btnPurge', 'btnNewOt'].forEach(id => byId(id) && (byId(id).disabled = on));
+    };
+    const closeCopy = () => {
+      if (!live) return;
+      ({ ots, weights, activeMonth } = live);
+      if (window.cloud) Object.assign(window.cloud, live.writes);
+      live = null; copyButtons(false); closeDetail(); renderAll();
+    };
+    byId('btnCloseCopy').onclick = closeCopy;
     byId('copyIn').onchange = async e => {
-      const w = window.open('', '_blank');
-      if (!w) return showToast('Permite las ventanas emergentes para ver la copia', true);
       try {
         const data = JSON.parse(await e.target.files[0].text());
-        w.document.write(`<meta charset="utf-8"><title>Copia ${escapeHtml(data.month)}</title><h2>Copia ${escapeHtml(data.month)} (solo lectura)</h2>` +
-          data.ots.map(o => `<details><summary><b>${escapeHtml(o.code)}</b> ${escapeHtml(o.empresa || '')}</summary><ul>` +
-            Object.keys(o.processes).filter(k => o.processes[k].active && k !== 'tipo').flatMap(k => getItems(o, k).map(i => `<li>${i.done ? '☑' : '☐'} ${k}: ${escapeHtml(i.label)}</li>`)).join('') +
-            (o.balObs ? `<li>Balanceo: ${escapeHtml(o.balObs)}</li>` : '') +
-            (o.obs || []).map(b => `<li>Observación: ${escapeHtml(b.text)}</li>`).join('') + '</ul></details>').join(''));
-      } catch (err) { showToast('No se pudo abrir la copia', true); }
+        if (!Array.isArray(data.ots)) throw new Error('formato');
+        closeCopy();
+        const writes = {};
+        ['saveOt', 'deleteOt', 'addObs', 'delObs', 'saveWeights'].forEach(k => {
+          if (window.cloud) { writes[k] = window.cloud[k]; window.cloud[k] = async () => {}; }
+        });
+        live = { ots, weights, activeMonth, writes };
+        ots = data.ots; weights = data.weights || weights; activeMonth = data.month;
+        copyButtons(true); renderAll();
+        showToast('Copia cargada: nada de lo que cambies se guarda');
+      } catch (err) { console.error(err); showToast('No se pudo abrir la copia', true); }
       e.target.value = '';
     };
     byId('btnPurge').onclick = () => {
@@ -2575,9 +2597,9 @@
     };
 
     // Archivos en Google Drive (carpeta por OT o por área)
-    byId('btnFiles').onclick = () => {
+    const openFiles = folder => {
       if (!DRIVE_URL || !window.cloud) return showToast('Falta configurar Google Drive', true);
-      const folder = (prompt('Escribe el código de la OT o el nombre del área') || '').trim().toUpperCase();
+      folder = (folder || '').trim().toUpperCase();
       if (!folder) return;
       const input = document.createElement('input');
       input.type = 'file'; input.accept = 'image/*,.pdf,.doc,.docx';
@@ -2703,6 +2725,54 @@
       persistOts();
       renderAll();
     });
+      byId('btnFiles').onclick = () => openFiles(prompt('Escribe el código de la OT'));
+    document.querySelectorAll('[data-folder]').forEach(btn => btn.addEventListener('click', () => {
+      btn.closest('details').open = false;
+      openFiles(btn.dataset.folder);
+    }));
+
+    // Otros trabajos de armado: una fila por trabajo
+    const syncArmado = () => byId('armadoExtra').value = [...byId('armadoRows').querySelectorAll('input')].map(i => i.value.trim()).filter(Boolean).join('\n');
+    const addArmadoRow = (text = '') => {
+      const row = document.createElement('div');
+      row.className = 'flex gap-2';
+      row.innerHTML = '<input type="text" placeholder="Escribe el trabajo" class="flex-1 px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs" /><button type="button" class="px-2 text-xs font-bold text-red-700 cursor-pointer">Quitar</button>';
+      const input = row.querySelector('input');
+      input.value = text; input.oninput = syncArmado;
+      input.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addArmadoRow(); } };
+      row.querySelector('button').onclick = () => { row.remove(); syncArmado(); };
+      byId('armadoRows').append(row);
+      if (!text) input.focus();
+    };
+    byId('btnAddArmado').onclick = () => addArmadoRow();
+    const openWithTasks = openOtModal;
+    openOtModal = (existing = null) => {
+      openWithTasks(existing);
+      byId('armadoRows').innerHTML = '';
+      byId('armadoExtra').value.split('\n').filter(Boolean).forEach(addArmadoRow);
+    };
+
+    // Observación al chequear balanceo
+    document.addEventListener('change', e => {
+      const d = e.target.dataset || {};
+      if (d.action !== 'check' || d.proc !== 'balanceo' || !e.target.checked) return;
+      setTimeout(() => {
+        const ot = ots.find(o => o.id === d.id);
+        if (!ot || !getItems(ot, 'balanceo').some(i => i.done)) return;
+        const text = prompt('Observación de balanceo (opcional)', ot.balObs || '');
+        if (text === null) return;
+        ot.balObs = text.trim(); persistOts(); cloudSave(ot); renderAll();
+      }, 100);
+    });
+
+    // Mientras se revisa una copia, los datos de la nube esperan
+    const baseCloudOts = window.onCloudOts, baseCloudWeights = window.onCloudWeights, baseAuth = window.onAuth;
+    window.onCloudOts = list => {
+      if (!live) return baseCloudOts(list);
+      const copy = ots; baseCloudOts(list); live.ots = ots; ots = copy; renderAll();
+    };
+    window.onCloudWeights = w => { if (live) live.weights = w; else baseCloudWeights(w); };
+    window.onAuth = u => { if (!u) closeCopy(); baseAuth(u); };
   </script>
 
   <script type="module">
