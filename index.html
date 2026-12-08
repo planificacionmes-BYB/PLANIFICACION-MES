@@ -117,6 +117,23 @@
     html.dark [class*="bg-[#dcfce7]"] { background-color:#1f4036 !important; }
     html.dark [class*="bg-[#fee2e2]"] { background-color:#492c2c !important; }
     html.dark [class*="bg-[#fef3c7]"] { background-color:#443820 !important; }
+    .late { box-shadow: inset 5px 0 #dc2626; } .soon { box-shadow: inset 5px 0 #eab308; }
+    .ask { margin:auto; width:min(92vw,380px); padding:18px; border:0; border-radius:16px; background:#fff; color:#0f172a; }
+    .ask::backdrop { background:rgba(15,23,42,.6); }
+    .ask input { width:100%; margin:10px 0; padding:8px; border:1px solid #94a3b8; border-radius:8px; }
+    .ask button { margin-right:8px; padding:7px 14px; border:1px solid #94a3b8; border-radius:8px; font-weight:700; cursor:pointer; }
+    html.dark .ask { background:#262d38; color:#fff; }
+    @media screen and (max-width: 768px) {
+      .table-wrapper table { min-width:0 !important; display:block; }
+      .table-wrapper thead { display:none; }
+      .table-wrapper tbody, .table-wrapper tr, .table-wrapper td { display:block; width:auto !important; max-width:none !important; }
+      .table-wrapper tr[data-id] { margin:10px; border:1px solid #94a3b8; border-radius:12px; overflow:hidden; }
+      .table-wrapper td[data-label]::before { content:attr(data-label); display:block; font-weight:800; font-size:12px; }
+      .table-wrapper td.fold::before { content:"▸ " attr(data-label); padding:4px 0; }
+      .table-wrapper td.fold:not(.open) > * { display:none; }
+      .table-wrapper td.fold.open::before { content:"▾ " attr(data-label); }
+    }
+
     @media print {
       .table-wrapper { max-height: none !important; }
       .table-wrapper thead { position: static !important; }
@@ -247,10 +264,14 @@
           <option value="fecha_desc">Fecha: más lejana primero</option>
         </select>
       </label>
+      <select id="viewFilter" class="px-2 py-2 text-xs border border-slate-300 rounded-xl bg-white" aria-label="Filtrar">
+        <option value="">Todas las OT</option><option value="late">Atrasadas y por vencer</option><option value="1">Urgente</option><option value="2">Alta</option><option value="3">Normal</option><option value="4">Baja</option></select>
+      <label class="text-xs font-semibold"><input type="checkbox" id="byPrio" /> Ordenar por prioridad</label>
       <div class="relative w-full sm:w-80">
         <input
           type="text"
           id="searchInput"
+          data-extra="1"
           placeholder="Buscar T / OT, empresa, usuario, rodamiento..."
           class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent shadow-2xs"
         />
@@ -526,6 +547,8 @@
           <div>
             <label class="block font-bold text-slate-700 mb-1">Fecha *</label>
             <input type="date" id="inputFecha" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-600 focus:outline-none" />
+            <label class="block mt-2 text-xs font-bold">Fecha de entrega <input type="date" id="inputEntrega" class="w-full mt-1 px-3 py-2 text-sm border border-slate-300 rounded-xl" /></label>
+            <label class="block mt-2 text-xs font-bold">Prioridad <select id="inputPrio" class="w-full mt-1 px-3 py-2 text-sm border border-slate-300 rounded-xl"><option value="1">1 · Urgente</option><option value="2">2 · Alta (pronto)</option><option value="3" selected>3 · Normal (durante el mes)</option><option value="4">4 · Baja</option></select></label>
           </div>
         </div>
 
@@ -1816,6 +1839,8 @@
 
       const data = {
         code, empresa, fecha, tipo, detalle,
+        entrega: document.getElementById('inputEntrega').value,
+        prioridad: Number(document.getElementById('inputPrio').value),
         createdBy: old?.createdBy || me(),
         specs: { potencia, rpm, voltaje },
         processes: {
@@ -2623,11 +2648,11 @@
       } catch (err) { console.error(err); showToast('No se pudo abrir la copia', true); }
       e.target.value = '';
     };
-    byId('btnPurge').onclick = () => {
+    byId('btnPurge').onclick = async () => {
       if (!isAdminUser()) return showToast('Solo un administrador puede borrar', true);
       if (activeMonth === 'ALL' || backedUp !== activeMonth) return showToast('Primero descarga la copia de ese mes', true);
       const list = monthOts();
-      if (prompt(`Se borrarán ${list.length} OT de ${activeMonth}. Revisa que la copia esté guardada y escribe BORRAR`) !== 'BORRAR') return;
+      if (await ask(`Se borrarán ${list.length} OT de ${activeMonth}. Revisa que la copia esté guardada y escribe BORRAR`, '') !== 'BORRAR') return;
       list.forEach(o => window.cloud && window.cloud.deleteOt(o.id).catch(() => showToast('No se pudo eliminar', true)));
       ots = ots.filter(o => !list.includes(o)); persistOts(); renderAll();
     };
@@ -2761,7 +2786,7 @@
       persistOts();
       renderAll();
     });
-      byId('btnFiles').onclick = () => openFiles(prompt('Escribe el código de la OT'));
+      byId('btnFiles').onclick = async () => openFiles(await ask('Escribe el código de la OT', ''));
     document.querySelectorAll('input[data-folder]').forEach(input => {
       const menu = input.closest('details'), box = menu.querySelector('.files');
       const load = async (extra = {}) => {
@@ -2811,10 +2836,10 @@
     document.addEventListener('change', e => {
       const d = e.target.dataset || {};
       if (d.action !== 'check' || d.proc !== 'balanceo' || !e.target.checked) return;
-      setTimeout(() => {
+      setTimeout(async () => {
         const ot = ots.find(o => o.id === d.id);
         if (!ot || !getItems(ot, 'balanceo').some(i => i.done)) return;
-        const text = prompt('Observación de balanceo (opcional)', ot.balObs || '');
+        const text = await ask('Observación de balanceo (opcional)', ot.balObs || '');
         if (text === null) return;
         ot.balObs = text.trim(); persistOts(); cloudSave(ot); renderAll();
       }, 100);
@@ -2828,6 +2853,76 @@
     };
     window.onCloudWeights = w => { if (live) live.weights = w; else baseCloudWeights(w); };
     window.onAuth = u => { if (!u) closeCopy(); baseAuth(u); };
+
+    // Cuadro propio en lugar del prompt del navegador
+    function ask(message, value = '') {
+      return new Promise(resolve => {
+        const d = document.createElement('dialog');
+        d.className = 'ask';
+        d.innerHTML = '<form method="dialog"><b></b><input /><button value="ok">Aceptar</button><button value="no">Cancelar</button></form>';
+        d.querySelector('b').textContent = message;
+        d.querySelector('input').value = value;
+        d.onclose = () => { resolve(d.returnValue === 'ok' ? d.querySelector('input').value : null); d.remove(); };
+        document.body.append(d); d.showModal();
+      });
+    }
+
+    // Prioridad y atrasos
+    const PRIO = { 1: 'Urgente', 2: 'Alta', 3: 'Normal', 4: 'Baja' };
+    const dueState = ot => {
+      if (!ot.entrega || computeOtProgress(ot).total === 100) return '';
+      const days = Math.round((new Date(ot.entrega + 'T00:00') - new Date().setHours(0, 0, 0, 0)) / 864e5);
+      return days < 0 ? 'late' : days <= 3 ? 'soon' : '';
+    };
+    const plainVisible = getVisibleOts;
+    getVisibleOts = () => {
+      let list = plainVisible();
+      const q = searchQuery.trim().toLowerCase(), f = byId('viewFilter').value;
+      if (q) list = list.concat(ots.filter(o => !list.includes(o) && (activeMonth === 'ALL' || o.fecha?.startsWith(activeMonth)) && PRIO[o.prioridad || 3].toLowerCase().includes(q)));
+      if (f) list = list.filter(o => f === 'late' ? dueState(o) : String(o.prioridad || 3) === f);
+      return byId('byPrio').checked ? [...list].sort((a, b) => (a.prioridad || 3) - (b.prioridad || 3) || (a.entrega || '9').localeCompare(b.entrega || '9')) : list;
+    };
+    byId('viewFilter').onchange = byId('byPrio').onchange = () => renderAll();
+
+    const LABELS = ['', '', 'Fecha', 'Tipo de trabajo', 'Detalles', 'Avance', 'Mantenimiento', 'Bobinado', 'Encamisado', 'Metalizado', 'Fabricación', 'Balanceo', 'Rodamientos', 'Armado', 'Prueba dinámica', 'Listo', 'Informe técnico', 'Estado'];
+    const openCells = new Set(), plainTable = renderTable;
+    renderTable = list => {
+      plainTable(list);
+      document.querySelectorAll('.table-wrapper tr[data-id]').forEach(tr => {
+        const ot = ots.find(o => o.id === tr.dataset.id);
+        if (!ot) return;
+        const due = dueState(ot);
+        [...tr.cells].forEach((td, i) => {
+          if (LABELS[i]) td.dataset.label = LABELS[i];
+          if (i >= 6 && i <= 16) { td.classList.add('fold'); td.classList.toggle('open', openCells.has(ot.id + i)); }
+        });
+        if (due) tr.cells[0].classList.add(due);
+        tr.cells[0].insertAdjacentHTML('beforeend', `<div class="text-[10px] font-bold mt-1">Prioridad ${ot.prioridad || 3}: ${PRIO[ot.prioridad || 3]}</div>` +
+          (ot.entrega ? `<div class="text-[10px] font-bold ${due === 'late' ? 'text-red-700' : due === 'soon' ? 'text-amber-700' : ''}">${due === 'late' ? 'ATRASADA · ' : due === 'soon' ? 'Vence pronto · ' : ''}Entrega ${formatDateDMY(ot.entrega)}</div>` : ''));
+      });
+    };
+    document.addEventListener('click', e => {
+      const td = e.target;
+      if (innerWidth > 768 || !td.matches?.('td.fold')) return;
+      e.stopPropagation();
+      const id = td.parentElement.dataset.id + td.cellIndex;
+      td.classList.toggle('open') ? openCells.add(id) : openCells.delete(id);
+    }, true);
+
+    const prioOpen = openOtModal;
+    openOtModal = (existing = null) => {
+      prioOpen(existing);
+      byId('inputEntrega').value = existing?.entrega || '';
+      byId('inputPrio').value = existing?.prioridad || 3;
+    };
+
+    // Recordatorio de copia de seguridad (cada 30 días)
+    byId('btnBackup').addEventListener('click', () => { try { localStorage.setItem('ultimaCopia', Date.now()); } catch (e) {} byId('backupNote')?.remove(); });
+    let last = 0;
+    try { last = Number(localStorage.getItem('ultimaCopia')) || 0; } catch (e) {}
+    if (Date.now() - last > 30 * 864e5) document.querySelector('.toolbar').insertAdjacentHTML('afterend',
+      '<p id="backupNote" class="no-print px-4 py-2 text-xs font-bold bg-amber-100 text-amber-900">Recuerda guardar una copia de seguridad: elige el mes y aprieta “Copia del mes”.</p>');
+    renderAll();
   </script>
 
   <script type="module">
