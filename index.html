@@ -66,6 +66,21 @@
     .table-wrapper { max-height: 75vh; overflow: auto; }
     .table-wrapper thead { position: sticky; top: 0; z-index: 5; background: #fff; }
 
+    .toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:6px 16px; font-size:12px; }
+    .toolbar summary, .toolbar button { cursor:pointer; padding:5px 10px; border:1px solid #94a3b8; border-radius:8px; font-weight:600; list-style:none; }
+    .tool { position:relative; }
+    .tool > div { position:absolute; top:calc(100% + 4px); left:0; z-index:35; white-space:nowrap; padding:6px; background:#fff; border:1px solid #cbd5e1; border-radius:8px; }
+    html.dark { color-scheme:dark; }
+    html.dark body { background:#0f172a; color:#e2e8f0; }
+    html.dark .bg-white, html.dark .check-item, html.dark .tool > div, html.dark .table-wrapper thead { background:#1e293b !important; }
+    html.dark [class*="bg-slate-50"], html.dark [class*="bg-slate-100"], html.dark [class*="bg-slate-200"], html.dark [class*="-50/"], html.dark [class*="-50 "], html.dark [class*="-100"], html.dark [class*="bg-[#"] { background-color:#273449 !important; }
+    html.dark [class*="text-slate"], html.dark [class*="-900"], html.dark [class*="-950"], html.dark [class*="-800"], html.dark [class*="-700"], html.dark .check-item, html.dark [class*="text-[#"] { color:#e2e8f0 !important; }
+    html.dark [class*="border"], html.dark .check-item { border-color:#475569 !important; }
+    html.dark input, html.dark select, html.dark textarea { background:#0f172a; color:#f1f5f9; }
+    html.dark .check-item.is-done { background:#14532d !important; }
+    html.dark .check-author { color:#86efac; }
+    html.dark [class*="bg-blue-7"], html.dark [class*="bg-blue-8"], html.dark [class*="bg-blue-9"] { background-color:#1d4ed8 !important; color:#fff !important; }
+
     @media print {
       .table-wrapper { max-height: none !important; }
       .table-wrapper thead { position: static !important; }
@@ -163,6 +178,15 @@
       </div>
     </div>
   </header>
+  <nav class="no-print toolbar bg-white border-b border-slate-200" aria-label="Herramientas por área">
+    <strong>Herramientas</strong><details class="tool"><summary>Mantenimiento</summary><div>Sin herramientas todavía</div></details><details class="tool"><summary>Bobinado</summary><div>Sin herramientas todavía</div></details><details class="tool"><summary>Mecánica</summary><div>Sin herramientas todavía</div></details><details class="tool"><summary>Balanceo</summary><div>Sin herramientas todavía</div></details><details class="tool"><summary>Armado</summary><div>Sin herramientas todavía</div></details>
+    <details class="tool"><summary>Control de Calidad</summary><div><button type="button" id="btnR63">R-63 Detalle de ingreso de equipo</button></div></details>
+    <button type="button" id="btnTheme" style="margin-left:auto">Modo oscuro</button>
+  </nav>
+  <div id="toolView" class="no-print hidden fixed inset-0 z-50 bg-slate-900/70 p-2 flex flex-col">
+    <button type="button" id="toolClose" class="self-end mb-2 px-4 py-2 text-xs font-bold bg-white rounded-lg cursor-pointer">Volver al control mensual</button>
+    <iframe id="toolFrame" title="R-63" class="flex-1 w-full bg-white rounded-lg"></iframe>
+  </div>
 
   <!-- Contenido principal -->
   <main class="flex-1 max-w-[1760px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
@@ -2451,7 +2475,7 @@
       const title = document.getElementById('detailTitle').textContent;
       try {
         const canvas = await html2canvas(box, { scale: 2, backgroundColor: '#ffffff', onclone: (d, el) => {
-          el.style.maxHeight = 'none'; el.style.overflow = 'visible';
+          d.documentElement.classList.remove('dark'); el.style.maxHeight = 'none'; el.style.overflow = 'visible';
           el.closest('#detailModal > div').style.overflow = 'visible';
           el.querySelectorAll('details').forEach(x => x.open = true);
           const h = d.createElement('h3'); h.textContent = title; h.style.fontWeight = '800'; el.prepend(h);
@@ -2471,6 +2495,24 @@
       } catch (e) { console.error(e); showToast('No se pudo generar la descarga', true); }
     }));
     renderAll();
+
+    const themeBtn = document.getElementById('btnTheme');
+    const setTheme = dark => {
+      document.documentElement.classList.toggle('dark', dark);
+      themeBtn.textContent = dark ? 'Modo claro' : 'Modo oscuro';
+      try { localStorage.setItem('tema', dark ? 'oscuro' : 'claro'); } catch (e) {}
+    };
+    let savedTheme = '';
+    try { savedTheme = localStorage.getItem('tema'); } catch (e) {}
+    setTheme(savedTheme === 'oscuro');
+    themeBtn.addEventListener('click', () => setTheme(!document.documentElement.classList.contains('dark')));
+    document.getElementById('btnR63').addEventListener('click', e => {
+      e.target.closest('details').open = false;
+      const frame = document.getElementById('toolFrame');
+      if (!frame.getAttribute('src')) frame.src = 'r63.html';
+      document.getElementById('toolView').classList.remove('hidden');
+    });
+    document.getElementById('toolClose').addEventListener('click', () => document.getElementById('toolView').classList.add('hidden'));
 
     window.onCloudWeights = w => { weights = w; renderAll(); };
 
