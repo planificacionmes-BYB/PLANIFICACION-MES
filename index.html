@@ -166,6 +166,30 @@
       .table-wrapper td.fold { border-top: 1px solid #e2e8f0; }
     }
 
+    #menuSheet { position:fixed; inset:0; z-index:60; background:rgba(2,6,23,.6); display:none; align-items:flex-end; }
+    #menuSheet.open { display:flex; }
+    #menuSheet > div { width:100%; max-height:88vh; overflow-y:auto; background:#fff; border-radius:24px 24px 0 0; padding:14px 16px 24px; animation:sheetUp .24s ease; }
+    html.dark #menuSheet > div { background:#1e293b; }
+    @keyframes sheetUp { from { transform:translateY(100%); } to { transform:none; } }
+    #menuSheet h2 { font-weight:800; font-size:16px; margin-bottom:10px; }
+    #menuSheet .strip { display:grid !important; grid-template-columns:1fr 1fr; gap:8px; overflow:visible !important; }
+    #menuSheet .strip button, #menuSheet .strip span { justify-content:center; text-align:center; white-space:normal; }
+    #menuSheet .toolbar { flex-wrap:wrap !important; overflow:visible !important; padding:10px 0 0 !important; background:transparent !important; border:0 !important; }
+    #menuSheet .toolbar > * { flex:none; }
+    #menuSheet .tool > div { position:static !important; margin-top:4px; }
+    #filterDrawer { display:none; padding:10px; margin-top:8px; border:1px solid #cbd5e1; border-radius:14px; gap:8px; flex-direction:column; background:#fff; }
+    #filterDrawer.open { display:flex; }
+    html.dark #filterDrawer { background:#262d38; border-color:#465063; }
+    #mobHead { display:flex; align-items:center; gap:6px; margin-left:auto; }
+    #mobHead button { width:40px; padding:0; border-radius:12px; border:1px solid #cbd5e1; font-weight:800; }
+    #mobHead #btnMenu { width:auto; padding:0 12px; background:#0f172a; color:#fff; }
+    @media screen and (max-width: 768px) {
+      header img { width:32px !important; height:32px !important; }
+      header h1 { font-size:15px; } header p, header h1 + span { display:none !important; }
+      header > div { flex-wrap:nowrap !important; }
+      #monthTabs { padding:0 2px 6px; }
+    }
+
     @media print {
       .table-wrapper { max-height: none !important; }
       .table-wrapper thead { position: static !important; }
@@ -2955,6 +2979,47 @@
     if (Date.now() - last > 30 * 864e5) document.querySelector('.toolbar').insertAdjacentHTML('afterend',
       '<p id="backupNote" class="no-print px-4 py-2 text-xs font-bold bg-amber-100 text-amber-900">Recuerda guardar una copia de seguridad: elige el mes y aprieta “Copia del mes”.</p>');
     renderAll();
+
+    // Diseño móvil: menú en hoja inferior, filtros plegables
+    (() => {
+      const mq = matchMedia('(max-width: 768px)'), q = id => byId(id);
+      const header = document.querySelector('header > div'), strip = header.lastElementChild, nav = document.querySelector('.toolbar');
+      const searchBox = q('searchInput').parentElement, section = searchBox.closest('section');
+      const filterBtn = Object.assign(document.createElement('button'), { type: 'button', id: 'btnFiltros', textContent: 'Filtros', className: 'px-3 rounded-xl border border-slate-300 bg-white text-xs font-bold' });
+      const drawer = Object.assign(document.createElement('div'), { id: 'filterDrawer' });
+      const row = document.createElement('div'); row.className = 'flex gap-2 w-full';
+      const sheet = document.createElement('div'); sheet.id = 'menuSheet';
+      sheet.innerHTML = '<div><h2>Opciones y herramientas</h2><div id="sheetBody"></div><button type="button" id="sheetClose" class="w-full mt-3 py-3 rounded-xl font-bold border border-slate-300">Cerrar</button></div>';
+      document.body.append(sheet);
+      const head = Object.assign(document.createElement('div'), { id: 'mobHead' });
+      const menuBtn = Object.assign(document.createElement('button'), { type: 'button', id: 'btnMenu', textContent: '☰ Opciones' });
+      const sortLabel = q('sortSelect').closest('label'), prioLabel = q('byPrio').closest('label');
+      strip.classList.add('strip');
+      const toSheet = () => { q('sheetBody').append(strip, nav); strip.hidden = false; };
+      const apply = () => {
+        if (mq.matches) {
+          document.body.append(q('btnNewOt'));
+          head.append(q('userChip'), q('btnTheme'), menuBtn); header.append(head);
+          q('btnTheme').textContent = document.documentElement.classList.contains('dark') ? '☀' : '🌙';
+          q('btnTheme').style.marginLeft = '0';
+          toSheet();
+          drawer.append(sortLabel, q('viewFilter'), prioLabel);
+          row.append(searchBox, filterBtn); section.prepend(row, drawer);
+        } else {
+          header.append(strip); strip.prepend(q('btnNewOt')); strip.append(q('userChip'));
+          header.after(nav); nav.append(q('btnTheme')); q('btnTheme').textContent = 'Modo oscuro';
+          document.querySelector('section.no-print > div:last-child').prepend(sortLabel, q('viewFilter'), prioLabel);
+          document.querySelector('section.no-print > div:last-child').append(searchBox);
+          head.remove(); row.remove(); drawer.remove(); sheet.classList.remove('open');
+        }
+      };
+      menuBtn.onclick = () => sheet.classList.add('open');
+      q('sheetClose').onclick = () => sheet.classList.remove('open');
+      sheet.onclick = e => { if (e.target === sheet || e.target.closest('button,summary') && !e.target.closest('summary')) setTimeout(() => sheet.classList.remove('open'), 50); };
+      filterBtn.onclick = () => drawer.classList.toggle('open');
+      mq.addEventListener('change', apply);
+      if (mq.matches) apply();
+    })();
   </script>
 
   <script type="module">
