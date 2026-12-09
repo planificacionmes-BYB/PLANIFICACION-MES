@@ -190,6 +190,24 @@
       #monthTabs { padding:0 2px 6px; }
     }
 
+    .pbadge { display:inline-block; margin-top:3px; padding:1px 7px; border-radius:6px; font-size:10px; font-weight:800; color:#fff; }
+    .pbadge.p1 { background:#dc2626; } .pbadge.p2 { background:#f97316; } .pbadge.p3 { background:#ca8a04; } .pbadge.p4 { background:#16a34a; }
+    .mobToggle { display:none; }
+    @media screen and (max-width: 768px) {
+      .table-wrapper tr[data-id] { border:1px solid #cbd5e1; border-left:7px solid #94a3b8; border-radius:14px; background:#fff; overflow:hidden; }
+      html.dark .table-wrapper tr[data-id] { background:#262d38; border-color:#465063; }
+      tr[data-id].p1 { border-left-color:#dc2626 !important; } tr[data-id].p2 { border-left-color:#f97316 !important; }
+      tr[data-id].p3 { border-left-color:#eab308 !important; } tr[data-id].p4, tr[data-id].p5 { border-left-color:#22c55e !important; }
+      tr[data-id]:not(.open) td.hid { display:none; }
+      tr[data-id] td.late, tr[data-id] td.soon { box-shadow:none; }
+      tr[data-id] td.hid { border-top:1px solid #e2e8f0; }
+      tr[data-id] td:first-child { font-size:17px; padding-bottom:0 !important; white-space:normal; }
+      tr[data-id] td:first-child .text-slate-500, tr[data-id] td:first-child .text-blue-600 { display:none; }
+      tr[data-id] td:nth-child(2) { font-size:15px; padding-top:2px !important; }
+      tr[data-id] td[data-label="Avance"]::before, tr[data-id] td[data-label="Estado"]::before, tr[data-id] td[data-label="Detalles"]::before { display:none; }
+      .mobToggle { display:block; margin-top:10px; padding:10px; text-align:center; font-weight:700; font-size:13px; color:#1d4ed8; border:1px solid #bfdbfe; border-radius:10px; cursor:pointer; }
+    }
+
     @media print {
       .table-wrapper { max-height: none !important; }
       .table-wrapper thead { position: static !important; }
@@ -2950,19 +2968,24 @@
         const due = dueState(ot);
         [...tr.cells].forEach((td, i) => {
           if (LABELS[i]) td.dataset.label = LABELS[i];
-          if (i >= 6 && i <= 16) { td.classList.add('fold'); td.classList.toggle('open', openCells.has(ot.id + i)); }
+          if (i === 2 || i === 3 || (i >= 6 && i <= 16)) td.classList.add('hid');
         });
+        const pr = computeOtProgress(ot).total === 100 ? 5 : (ot.prioridad || 3);
+        tr.className = tr.className.replace(/\bp[1-5]\b/g, '') + ` p${pr}`;
+        tr.classList.toggle('open', openCells.has(ot.id));
+        tr.cells[5].insertAdjacentHTML('beforeend', `<div class="mobToggle no-print">${openCells.has(ot.id) ? 'Ocultar trabajos ▴' : 'Ver trabajos por área ▾'}</div>`);
         if (due) tr.cells[0].classList.add(due);
-        tr.cells[0].insertAdjacentHTML('beforeend', `<div class="text-[10px] font-bold mt-1">Prioridad ${ot.prioridad || 3}: ${PRIO[ot.prioridad || 3]}</div>` +
+        tr.cells[0].insertAdjacentHTML('beforeend', `<div class="pbadge p${ot.prioridad || 3}">P${ot.prioridad || 3} ${PRIO[ot.prioridad || 3].toUpperCase()}</div>` +
           (ot.entrega ? `<div class="text-[10px] font-bold ${due === 'late' ? 'text-red-700' : due === 'soon' ? 'text-amber-700' : ''}">${due === 'late' ? 'ATRASADA · ' : due === 'soon' ? 'Vence pronto · ' : ''}Entrega ${formatDateDMY(ot.entrega)}</div>` : ''));
       });
     };
     document.addEventListener('click', e => {
-      const td = e.target;
-      if (innerWidth > 768 || !td.matches?.('td.fold')) return;
+      const t = e.target.closest?.('.mobToggle');
+      if (!t) return;
       e.stopPropagation();
-      const id = td.parentElement.dataset.id + td.cellIndex;
-      td.classList.toggle('open') ? openCells.add(id) : openCells.delete(id);
+      const tr = t.closest('tr');
+      tr.classList.toggle('open') ? openCells.add(tr.dataset.id) : openCells.delete(tr.dataset.id);
+      t.textContent = tr.classList.contains('open') ? 'Ocultar trabajos ▴' : 'Ver trabajos por área ▾';
     }, true);
 
     const prioOpen = openOtModal;
