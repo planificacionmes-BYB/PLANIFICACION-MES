@@ -200,6 +200,8 @@
       tr[data-id].p3 { border-left-color:#eab308 !important; } tr[data-id].p4, tr[data-id].p5 { border-left-color:#22c55e !important; }
       tr[data-id]:not(.open) td.hid { display:none; }
       tr[data-id].open { position:fixed; left:0; right:0; bottom:0; top:7vh; z-index:55; margin:0 !important; overflow-y:auto; border-radius:22px 22px 0 0; box-shadow:0 0 0 100vmax rgba(2,6,23,.6) !important; }
+      tr[data-id].open { overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+      html.sheet-lock, html.sheet-lock body { overflow:hidden !important; height:100%; }
       tr[data-id].open .mobToggle { display:none; }
       .mobClose { display:none; }
       tr[data-id].open .mobClose { display:block; position:sticky; top:0; z-index:2; padding:14px; text-align:center; font-weight:800; font-size:14px; background:#1e3a5f; color:#fff; }
@@ -2986,6 +2988,7 @@
           (ot.entrega ? `<div class="text-[10px] font-bold ${due === 'late' ? 'text-red-700' : due === 'soon' ? 'text-amber-700' : ''}">${due === 'late' ? 'ATRASADA · ' : due === 'soon' ? 'Vence pronto · ' : ''}Entrega ${formatDateDMY(ot.entrega)}</div>` : ''));
       });
       const ro = document.querySelector('tr[data-id].open'); if (ro) ro.scrollTop = keep;
+      document.documentElement.classList.toggle('sheet-lock', !!ro);
     };
     document.addEventListener('click', e => {
       const open = e.target.closest?.('tr[data-id].open');
@@ -2995,6 +2998,7 @@
       e.stopPropagation();
       const tr = t.closest('tr');
       tr.classList.toggle('open') ? openCells.add(tr.dataset.id) : openCells.delete(tr.dataset.id);
+      document.documentElement.classList.toggle('sheet-lock', tr.classList.contains('open'));
       const tg = tr.querySelector('.mobToggle'); if (tg) tg.textContent = 'Ver trabajos por área ▾';
     }, true);
 
